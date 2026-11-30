@@ -2,7 +2,7 @@
 ; Требуется Inno Setup 6.2+
 
 #define MyAppName "ECLIPSE VPN"
-#define MyAppVersion "0.9.4"
+#define MyAppVersion "0.9.5"
 #define MyAppPublisher "ECLIPSE"
 #define MyAppURL "https://github.com/pomah7878-bot/ECLIPSE_VPN"
 #define MyAppExeName "eclipse_vpn_windows.exe"
@@ -49,6 +49,8 @@ Name: "autostart"; Description: "Запускать при старте Windows"
 [Files]
 ; Основное приложение
 Source: "build\windows\x64\runner\Release\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+; Внешний манифест: запуск от имени администратора (без правки exe-ресурсов)
+Source: "app_manifest\{#MyAppExeName}.manifest"; DestDir: "{app}"; Flags: ignoreversion
 Source: "build\windows\x64\runner\Release\*.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "build\windows\x64\runner\Release\data\*"; DestDir: "{app}\data"; Flags: ignoreversion recursesubdirs
 
