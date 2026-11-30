@@ -13,46 +13,29 @@ class UpdateService {
   factory UpdateService() => _instance;
   UpdateService._internal();
 
-  static const _repo = 'pomah7878-bot/ECLIPSE_VPN_Windows';
-
   Future<UpdateInfo?> check() async {
+    // Используем свой бэкенд, чтобы не упираться в лимиты GitHub API по IP.
     final dio = Dio(BaseOptions(
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 20),
-      headers: {
-        'Accept': 'application/vnd.github+json',
-        'User-Agent': 'ECLIPSE-VPN-Windows',
-      },
+      headers: {'User-Agent': 'ECLIPSE-VPN-Windows'},
     ));
-    final response = await dio.get('https://api.github.com/repos/$_repo/releases/latest');
+    final response = await dio.get('https://eclipse.unlimited.bot.nu/api/public/windows-update');
     if (response.statusCode != 200 || response.data is! Map) return null;
     final data = Map<String, dynamic>.from(response.data as Map);
-    final tag = data['tag_name']?.toString() ?? '';
-    final version = tag.replaceFirst(RegExp(r'^v'), '');
+    if (data['ok'] != true) return null;
+    final version = (data['version']?.toString() ?? '').trim();
     if (version.isEmpty || !_isNewer(version, SupportScreen.appVersion)) return null;
 
-    final assets = data['assets'];
-    if (assets is! List) return null;
-    Map<String, dynamic>? installer;
-    for (final raw in assets) {
-      if (raw is! Map) continue;
-      final asset = Map<String, dynamic>.from(raw);
-      final name = asset['name']?.toString() ?? '';
-      if (name.toLowerCase().endsWith('.exe')) {
-        installer = asset;
-        break;
-      }
-    }
-    if (installer == null) return null;
-    final url = installer['browser_download_url']?.toString();
-    if (url == null || url.isEmpty) return null;
-    final digest = installer['digest']?.toString() ?? '';
-    final sha = digest.startsWith('sha256:') ? digest.substring(7) : '';
+    final url = data['download_url']?.toString() ?? '';
+    if (url.isEmpty) return null;
+    final sha = (data['sha256']?.toString() ?? '').toLowerCase();
+    final size = int.tryParse('${data['size']}') ?? 0;
     return UpdateInfo(
       version: version,
       url: url,
       sha256: sha,
-      size: int.tryParse('${installer['size']}') ?? 0,
+      size: size,
     );
   }
 
