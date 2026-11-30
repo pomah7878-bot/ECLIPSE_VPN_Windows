@@ -167,10 +167,14 @@ class _EclipseVPNAppState extends State<EclipseVPNApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) return;
+    if (state != AppLifecycleState.resumed) {
+      return;
+    }
     final now = DateTime.now();
     if (_lastAvatarRefresh != null &&
-        now.difference(_lastAvatarRefresh!).inMinutes < 1) return;
+        now.difference(_lastAvatarRefresh!).inMinutes < 1) {
+      return;
+    }
     _lastAvatarRefresh = now;
     unawaited(_refreshSession());
   }
