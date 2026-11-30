@@ -12,12 +12,14 @@ import '../../../core/services/kill_switch_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/session_service.dart';
 import '../../../core/services/settings_service.dart';
+import '../../../core/services/site_test_service.dart';
 import '../../../core/services/split_tunnel_service.dart';
 import '../../../core/services/theme_service.dart';
 import '../../../core/services/update_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../import/presentation/import_screen.dart';
 import '../../import/presentation/tv_pair_screen.dart';
+import 'site_test_screen.dart';
 import 'split_tunnel_screen.dart';
 import '../../modes/presentation/modes_screen.dart';
 import '../../support/presentation/support_screen.dart';
@@ -409,6 +411,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: _toggleAppLock,
           ),
           _section('Приложение'),
+          _tile(
+            icon: Icons.public,
+            title: 'Проверить сайты',
+            subtitle: SiteTestService.instance.summary,
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SiteTestScreen()),
+              );
+              if (mounted) setState(() {});
+            },
+          ),
           _tile(
             icon: Icons.info_outline,
             title: 'Версия',
