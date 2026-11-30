@@ -34,7 +34,8 @@ class AuthApi {
   /// GET /public/account/session
   Future<AccountSessionResponse?> getSession() async {
     try {
-      final response = await _client.dio.get('/public/account/session');
+      // refresh_avatar=1: сервер обновит фото из Telegram (не чаще раза в минуту)
+      final response = await _client.dio.get('/public/account/session?refresh_avatar=1');
       if (response.statusCode == 200) {
         return AccountSessionResponse.fromJson(response.data);
       }

@@ -67,6 +67,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       setState(() {
         _session = session;
+        SessionService.avatarBase64.value = session.avatarBase64;
         _referral = referral;
         _history = history;
         _loading = false;

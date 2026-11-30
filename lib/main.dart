@@ -73,6 +73,7 @@ Future<void> main(List<String> args) async {
   try {
     final session = await AuthApi().getSession();
     isLoggedIn = session?.loggedIn ?? false;
+    SessionService.avatarBase64.value = isLoggedIn ? session?.avatarBase64 : null;
   } catch (_) {
     isLoggedIn = false;
   }
@@ -88,15 +89,18 @@ class EclipseVPNApp extends StatefulWidget {
   State<EclipseVPNApp> createState() => _EclipseVPNAppState();
 }
 
-class _EclipseVPNAppState extends State<EclipseVPNApp> with WindowListener {
+class _EclipseVPNAppState extends State<EclipseVPNApp>
+    with WindowListener, WidgetsBindingObserver {
   final _vpn = VpnService();
   final _tray = TrayService();
   StreamSubscription<VpnStatus>? _vpnNotifySub;
   VpnState? _lastNotifiedState;
+  DateTime? _lastAvatarRefresh;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     windowManager.addListener(this);
     windowManager.setPreventClose(true);
     _tray.onQuit = _quit;
@@ -134,6 +138,7 @@ class _EclipseVPNAppState extends State<EclipseVPNApp> with WindowListener {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     windowManager.removeListener(this);
     AutoConnectService().stop();
     _vpnNotifySub?.cancel();
@@ -158,6 +163,27 @@ class _EclipseVPNAppState extends State<EclipseVPNApp> with WindowListener {
     await KillSwitchService().onExit();
     await _vpn.disconnect();
     exit(0);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final now = DateTime.now();
+    if (_lastAvatarRefresh != null &&
+        now.difference(_lastAvatarRefresh!).inMinutes < 1) return;
+    _lastAvatarRefresh = now;
+    unawaited(_refreshSession());
+  }
+
+  Future<void> _refreshSession() async {
+    try {
+      final session = await AuthApi().getSession();
+      if (session == null) return;
+      SessionService.setLoggedIn(session.loggedIn);
+      SessionService.avatarBase64.value = session.avatarBase64;
+    } catch (_) {
+      // Офлайн или сервер недоступен: показываем предыдущий аватар.
+    }
   }
 
   @override
