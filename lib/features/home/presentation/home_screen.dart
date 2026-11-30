@@ -293,17 +293,30 @@ class _HomeScreenState extends State<HomeScreen>
           ValueListenableBuilder<String?>(
             valueListenable: SessionService.avatarBase64,
             builder: (context, avatar, _) {
-              return GestureDetector(
-                onTap: widget.onOpenAccount,
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppTheme.goldAccent, width: 1.2),
+              return Tooltip(
+                message: 'Аккаунт и настройки',
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: widget.onOpenAccount,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppTheme.goldAccent, width: 1.6),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.goldAccent.withValues(alpha: 0.25),
+                            blurRadius: 8,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: _avatarImage(avatar),
+                    ),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: _avatarImage(avatar),
                 ),
               );
             },
