@@ -10,13 +10,13 @@ void main() {
 
     service.results.value = [
       const SiteTestResult(
-        target: SiteTestTarget('a', 'https://a.example'),
+        target: SiteTestTarget('a', ['https://a.example']),
         ok: true,
         code: 200,
         ms: 12,
       ),
       const SiteTestResult(
-        target: SiteTestTarget('b', 'https://b.example'),
+        target: SiteTestTarget('b', ['https://b.example']),
         ok: false,
         code: 0,
         ms: 30,

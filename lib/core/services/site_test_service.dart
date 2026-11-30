@@ -8,13 +8,35 @@ class SiteTestService {
 
   static final SiteTestService instance = SiteTestService._();
 
+  // Several lightweight endpoints per service: one slow or blocked URL must not
+  // produce a false red row when the site actually works in the browser.
   static const List<SiteTestTarget> targets = [
-    SiteTestTarget('Google', 'https://www.google.com/generate_204'),
-    SiteTestTarget('YouTube', 'https://www.youtube.com/'),
-    SiteTestTarget('Telegram', 'https://telegram.org/'),
-    SiteTestTarget('Discord', 'https://discord.com/'),
-    SiteTestTarget('Cloudflare', 'https://www.cloudflare.com/cdn-cgi/trace'),
+    SiteTestTarget('Google', [
+      'https://www.google.com/generate_204',
+      'https://www.gstatic.com/generate_204',
+    ]),
+    SiteTestTarget('YouTube', [
+      'https://www.youtube.com/generate_204',
+      'https://www.youtube.com/',
+      'https://i.ytimg.com/',
+    ]),
+    SiteTestTarget('Telegram', [
+      'https://telegram.org/',
+      'https://t.me/',
+      'https://api.telegram.org/',
+    ]),
+    SiteTestTarget('Discord', [
+      'https://discord.com/api/v9/gateway',
+      'https://status.discord.com/',
+      'https://discord.com/',
+    ]),
+    SiteTestTarget('Cloudflare', [
+      'https://www.cloudflare.com/cdn-cgi/trace',
+      'https://cloudflare.com/',
+    ]),
   ];
+
+  static const Duration timeout = Duration(seconds: 12);
 
   final ValueNotifier<List<SiteTestResult>> results = ValueNotifier<List<SiteTestResult>>([]);
   final ValueNotifier<bool> checking = ValueNotifier<bool>(false);
@@ -43,43 +65,54 @@ class SiteTestService {
   }
 
   Future<SiteTestResult> _check(SiteTestTarget target) async {
-    final started = DateTime.now();
-    try {
-      final dio = Dio(BaseOptions(
-        connectTimeout: const Duration(seconds: 6),
-        receiveTimeout: const Duration(seconds: 6),
-        validateStatus: (code) => true,
-        headers: {
-          'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
-        },
-      ));
-      final response = await dio.get(target.url);
-      final code = response.statusCode ?? 0;
-      // 5xx means the request was refused; 403/404 still means the site was reachable.
-      final ok = code > 0 && code < 500;
-      return SiteTestResult(
-        target: target,
-        ok: ok,
-        code: code,
-        ms: DateTime.now().difference(started).inMilliseconds,
-      );
-    } catch (_) {
-      return SiteTestResult(
-        target: target,
-        ok: false,
-        code: 0,
-        ms: DateTime.now().difference(started).inMilliseconds,
-      );
+    SiteTestResult? lastFailure;
+    for (final url in target.urls) {
+      final started = DateTime.now();
+      try {
+        final dio = Dio(BaseOptions(
+          connectTimeout: timeout,
+          receiveTimeout: timeout,
+          validateStatus: (code) => true,
+          headers: {
+            'Accept': '*/*',
+            'Connection': 'close',
+            'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+          },
+        ));
+        final response = await dio.get(url);
+        final code = response.statusCode ?? 0;
+        // 5xx means the request was refused; 403/404 still means the site was reachable.
+        final ok = code > 0 && code < 500;
+        final result = SiteTestResult(
+          target: target,
+          ok: ok,
+          code: code,
+          ms: DateTime.now().difference(started).inMilliseconds,
+        );
+        if (ok) {
+          return result;
+        }
+        lastFailure = result;
+      } catch (_) {
+        lastFailure = SiteTestResult(
+          target: target,
+          ok: false,
+          code: 0,
+          ms: DateTime.now().difference(started).inMilliseconds,
+        );
+      }
     }
+    return lastFailure ??
+        SiteTestResult(target: target, ok: false, code: 0, ms: 0);
   }
 }
 
 class SiteTestTarget {
   final String name;
-  final String url;
+  final List<String> urls;
 
-  const SiteTestTarget(this.name, this.url);
+  const SiteTestTarget(this.name, this.urls);
 }
 
 class SiteTestResult {

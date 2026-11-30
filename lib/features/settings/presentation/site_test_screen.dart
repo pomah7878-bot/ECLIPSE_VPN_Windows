@@ -37,7 +37,7 @@ class _SiteTestScreenState extends State<SiteTestScreen> {
                 padding: const EdgeInsets.all(20),
                 children: [
                   Text(
-                    'Запросы идут через активный VPN. Красная строка — сервис сейчас недоступен.',
+                    'Запросы идут через активный VPN. Красная строка — проверка не получила ответа, сайт может работать в браузере.',
                     style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
                   ),
                   const SizedBox(height: 12),
