@@ -2,7 +2,7 @@
 ; Требуется Inno Setup 6.2+
 
 #define MyAppName "ECLIPSE VPN"
-#define MyAppVersion "0.9.3"
+#define MyAppVersion "0.9.4"
 #define MyAppPublisher "ECLIPSE"
 #define MyAppURL "https://github.com/pomah7878-bot/ECLIPSE_VPN"
 #define MyAppExeName "eclipse_vpn_windows.exe"
@@ -44,7 +44,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "autostart"; Description: "Запускать при старте Windows"; GroupDescription: "Автозапуск:"; Flags: unchecked
+Name: "autostart"; Description: "Запускать при старте Windows"; GroupDescription: "Автозапуск:"
 
 [Files]
 ; Основное приложение
