@@ -299,22 +299,56 @@ class _HomeScreenState extends State<HomeScreen>
                   cursor: SystemMouseCursors.click,
                   child: GestureDetector(
                     onTap: widget.onOpenAccount,
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppTheme.goldAccent, width: 1.6),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppTheme.goldAccent.withValues(alpha: 0.25),
-                            blurRadius: 8,
-                            spreadRadius: 1,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppTheme.goldAccent, width: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppTheme.goldAccent.withValues(alpha: 0.55),
+                                blurRadius: 14,
+                                spreadRadius: 2,
+                              ),
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.45),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: _avatarImage(avatar),
+                          clipBehavior: Clip.antiAlias,
+                          child: _avatarImage(avatar),
+                        ),
+                        Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              color: AppTheme.goldAccent,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.4),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.settings,
+                              size: 12,
+                              color: Colors.black,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
