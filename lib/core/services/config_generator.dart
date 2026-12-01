@@ -64,6 +64,7 @@ class ConfigGenerator {
     required String link,
     required RoutingMode mode,
     List<String> splitExclude = const [],
+    List<String> blockDomains = const [],
   }) {
     final proxy = parseLink(link);
     if (proxy == null) return null;
@@ -84,6 +85,11 @@ class ConfigGenerator {
         'outbound': 'direct',
       },
     ];
+
+    if (blockDomains.isNotEmpty) {
+      // Отбрасываем рекламные соединения до выбора proxy/direct: без правки hosts.
+      routeRules.insert(0, {'domain': blockDomains, 'action': 'reject'});
+    }
 
     if (splitExclude.isNotEmpty) {
       routeRules.add({

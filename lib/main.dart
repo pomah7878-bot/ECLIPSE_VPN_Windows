@@ -8,6 +8,7 @@ import 'package:window_manager/window_manager.dart';
 import 'core/api/api_client.dart';
 import 'core/api/auth_api.dart';
 import 'core/services/app_lock_service.dart';
+import 'core/services/ad_block_service.dart';
 import 'core/services/auto_connect_service.dart';
 import 'core/services/deeplink_service.dart';
 import 'core/services/import_service.dart';
@@ -54,6 +55,7 @@ Future<void> main(List<String> args) async {
   // Инициализация сервисов до первого кадра
   await ApiClient().init();
   await SettingsService().init();
+  await AdBlockService().init();
   await SplitTunnelService().init();
   await ThemeService().init();
   await AppLockService().init();

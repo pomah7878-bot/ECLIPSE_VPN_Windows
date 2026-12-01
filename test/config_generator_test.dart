@@ -109,6 +109,17 @@ void main() {
     Map<String, dynamic> routeOf(Map<String, dynamic> cfg) =>
         cfg['route'] as Map<String, dynamic>;
 
+    test('ad domains become a reject route rule', () {
+      final cfg = ConfigGenerator.generate(
+        link: link,
+        mode: RoutingMode.global,
+        blockDomains: const ['doubleclick.net', 'ads.example.com'],
+      )!;
+      final rules = routeOf(cfg)['rules'] as List;
+      expect(rules.first['action'], 'reject');
+      expect(rules.first['domain'], ['doubleclick.net', 'ads.example.com']);
+    });
+
     test('global: без rule_set, final=proxy', () {
       final cfg = ConfigGenerator.generate(
           link: link, mode: RoutingMode.global);

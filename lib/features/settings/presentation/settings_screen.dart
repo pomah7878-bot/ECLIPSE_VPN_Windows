@@ -5,6 +5,7 @@ import 'package:launch_at_startup/launch_at_startup.dart';
 
 import '../../../core/api/auth_api.dart';
 import '../../../core/services/app_lock_service.dart';
+import '../../../core/services/ad_block_service.dart';
 import '../../../core/services/auto_connect_service.dart';
 import '../../../core/services/config_generator.dart';
 import '../../../core/services/import_service.dart';
@@ -18,6 +19,7 @@ import '../../../core/services/theme_service.dart';
 import '../../../core/services/update_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../import/presentation/import_screen.dart';
+import 'ad_block_screen.dart';
 import '../../import/presentation/tv_pair_screen.dart';
 import 'site_test_screen.dart';
 import 'split_tunnel_screen.dart';
@@ -325,6 +327,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const SplitTunnelScreen()),
+              );
+              if (mounted) setState(() {});
+            },
+          ),
+          _tile(
+            icon: Icons.block,
+            title: 'Блокировка рекламы',
+            subtitle: AdBlockService().enabled
+                ? '${AdBlockService().ruleCount} доменов'
+                : 'Выключена',
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AdBlockScreen()),
               );
               if (mounted) setState(() {});
             },

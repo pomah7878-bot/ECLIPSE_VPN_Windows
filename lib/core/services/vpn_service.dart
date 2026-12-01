@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../api/auth_api.dart';
 import '../api/keys_api.dart';
 import 'config_generator.dart';
+import 'ad_block_service.dart';
 import 'import_service.dart';
 import 'settings_service.dart';
 import 'split_tunnel_service.dart';
@@ -206,6 +207,7 @@ class VpnService {
         link: link,
         mode: mode,
         splitExclude: splitExclude,
+        blockDomains: AdBlockService().activeDomains(),
       );
       if (config == null) {
         _log('ERROR: неподдерживаемый формат ссылки: ${_maskLink(link)}');
