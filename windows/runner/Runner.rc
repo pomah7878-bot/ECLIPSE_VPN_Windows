@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "eclipse_vpn_windows" "\0"
+            VALUE "CompanyName", "ECLIPSE" "\0"
+            VALUE "FileDescription", "ECLIPSE VPN" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "eclipse_vpn_windows" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "eclipse_vpn_windows.exe" "\0"
-            VALUE "ProductName", "eclipse_vpn_windows" "\0"
+            VALUE "InternalName", "eclipse_vpn" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 ECLIPSE. All rights reserved." "\0"
+            VALUE "OriginalFilename", "eclipse_vpn.exe" "\0"
+            VALUE "ProductName", "ECLIPSE VPN" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

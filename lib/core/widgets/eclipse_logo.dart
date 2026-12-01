@@ -3,6 +3,7 @@ import 'dart:math' show cos, pi, sin;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/app_tokens.dart';
 
 /// Логотип затмения как в Android-приложении:
 /// тёмный диск с золотой короной справа-сверху и мягким свечением.
@@ -57,7 +58,7 @@ class _EclipseLogoPainter extends CustomPainter {
     canvas.drawCircle(
       center,
       r * 0.5,
-      Paint()..color = const Color(0xFF04060b),
+      Paint()..color = EclipseTokens.bgDark,
     );
 
     // Тонкая корона-дуга по кромке серпа
@@ -76,7 +77,7 @@ class _EclipseLogoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
 /// Маленький логотип для шапки главного экрана.

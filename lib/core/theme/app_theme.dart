@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Тема ECLIPSE VPN — палитра снята с Android-приложения.
+import 'app_tokens.dart';
+
+/// Тема ECLIPSE VPN. Палитра синхронизирована с Android TV-приложением
+/// через [EclipseTokens]: один золотой, одни поверхности, одна шкала радиусов
+/// и типографики.
 ///
-/// Цвета статические, потому что весь клиент использует AppTheme напрямую;
-/// при смене темы AppTheme.apply() перекрашивает палитру и корень приложения
-/// пересобирается. Так светлая тема работает без переписывания всех экранов.
+/// Статические геттеры сохранены для совместимости с экранами, которые
+/// читают AppTheme напрямую.
 class AppTheme {
   AppTheme._();
 
@@ -12,30 +15,30 @@ class AppTheme {
   static bool get isDark => _dark;
 
   /// Текст на золотых кнопках — одинаковый в обеих темах.
-  static const Color onGold = Color(0xFF05070D);
+  static const Color onGold = EclipseTokens.onGold;
 
-  static Color eclipseBlack = const Color(0xFF060a12);
-  static Color eclipseBlackLight = const Color(0xFF0a101c);
-  static Color navBackground = const Color(0xFF090f1f);
-  static Color cardDark = const Color(0xFF0d1424);
-  static Color cardDarkSecondary = const Color(0xFF182234);
-  static Color cardBorder = const Color(0xFF1e2a3e);
+  static Color eclipseBlack = EclipseTokens.bgDark;
+  static Color eclipseBlackLight = EclipseTokens.surfaceDark;
+  static Color navBackground = EclipseTokens.surfaceDark;
+  static Color cardDark = EclipseTokens.surfaceElevatedDark;
+  static Color cardDarkSecondary = EclipseTokens.surfaceDark;
+  static Color cardBorder = EclipseTokens.borderDark;
 
-  static Color goldAccent = const Color(0xFFf2c14e);
-  static Color goldLight = const Color(0xFFd9a441);
-  static Color goldDark = const Color(0xFFb8802f);
+  static Color goldAccent = EclipseTokens.gold;
+  static Color goldLight = EclipseTokens.goldDeep;
+  static Color goldDark = EclipseTokens.goldDeep;
 
-  static Color textPrimary = const Color(0xFFf2f5fa);
-  static Color textSecondary = const Color(0xFF9aa5b8);
-  static Color textMuted = const Color(0xFF667085);
+  static Color textPrimary = EclipseTokens.textPrimaryDark;
+  static Color textSecondary = EclipseTokens.textSecondaryDark;
+  static Color textMuted = EclipseTokens.textMutedDark;
 
-  static Color successGreen = const Color(0xFF22c55e);
-  static Color errorRed = const Color(0xFFe0705a);
+  static Color successGreen = EclipseTokens.success;
+  static Color errorRed = EclipseTokens.danger;
 
   static LinearGradient get goldGradient => LinearGradient(
         colors: [
-          _dark ? const Color(0xFFf6d47c) : const Color(0xFFD9A441),
-          goldLight,
+          _dark ? EclipseTokens.goldLight : EclipseTokens.goldDeep,
+          EclipseTokens.gold,
         ],
         begin: Alignment.centerLeft,
         end: Alignment.centerRight,
@@ -45,33 +48,33 @@ class AppTheme {
   static void apply(bool dark) {
     _dark = dark;
     if (dark) {
-      eclipseBlack = const Color(0xFF060a12);
-      eclipseBlackLight = const Color(0xFF0a101c);
-      navBackground = const Color(0xFF090f1f);
-      cardDark = const Color(0xFF0d1424);
-      cardDarkSecondary = const Color(0xFF182234);
-      cardBorder = const Color(0xFF1e2a3e);
-      goldAccent = const Color(0xFFf2c14e);
-      goldLight = const Color(0xFFd9a441);
-      goldDark = const Color(0xFFb8802f);
-      textPrimary = const Color(0xFFf2f5fa);
-      textSecondary = const Color(0xFF9aa5b8);
-      textMuted = const Color(0xFF667085);
-      successGreen = const Color(0xFF22c55e);
-      errorRed = const Color(0xFFe0705a);
+      eclipseBlack = EclipseTokens.bgDark;
+      eclipseBlackLight = EclipseTokens.surfaceDark;
+      navBackground = EclipseTokens.surfaceDark;
+      cardDark = EclipseTokens.surfaceElevatedDark;
+      cardDarkSecondary = EclipseTokens.surfaceDark;
+      cardBorder = EclipseTokens.borderDark;
+      goldAccent = EclipseTokens.gold;
+      goldLight = EclipseTokens.goldDeep;
+      goldDark = EclipseTokens.goldDeep;
+      textPrimary = EclipseTokens.textPrimaryDark;
+      textSecondary = EclipseTokens.textSecondaryDark;
+      textMuted = EclipseTokens.textMutedDark;
+      successGreen = EclipseTokens.success;
+      errorRed = EclipseTokens.danger;
     } else {
-      eclipseBlack = const Color(0xFFF4F5F9);
-      eclipseBlackLight = const Color(0xFFFFFFFF);
-      navBackground = const Color(0xFFFFFFFF);
-      cardDark = const Color(0xFFFFFFFF);
-      cardDarkSecondary = const Color(0xFFEDF1F7);
-      cardBorder = const Color(0xFFDDE2EC);
-      goldAccent = const Color(0xFFA9740F);
-      goldLight = const Color(0xFFB8802F);
-      goldDark = const Color(0xFF8A5D0B);
-      textPrimary = const Color(0xFF12151C);
-      textSecondary = const Color(0xFF5C6474);
-      textMuted = const Color(0xFF7A8291);
+      eclipseBlack = EclipseTokens.bgLight;
+      eclipseBlackLight = EclipseTokens.surfaceLight;
+      navBackground = EclipseTokens.surfaceLight;
+      cardDark = EclipseTokens.surfaceElevatedLight;
+      cardDarkSecondary = EclipseTokens.surfaceLight;
+      cardBorder = EclipseTokens.borderLight;
+      goldAccent = EclipseTokens.goldDeep;
+      goldLight = EclipseTokens.goldDeep;
+      goldDark = EclipseTokens.goldDeep;
+      textPrimary = EclipseTokens.textPrimaryLight;
+      textSecondary = EclipseTokens.textSecondaryLight;
+      textMuted = EclipseTokens.textMutedLight;
       successGreen = const Color(0xFF15803D);
       errorRed = const Color(0xFFB91C1C);
     }
@@ -79,28 +82,66 @@ class AppTheme {
 
   static ThemeData get currentTheme => _build();
 
+  static TextTheme get _typeScale => TextTheme(
+        displayLarge: TextStyle(
+          fontSize: EclipseTokens.display,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 2,
+          color: textPrimary,
+        ),
+        headlineLarge: TextStyle(
+          fontSize: EclipseTokens.headline,
+          fontWeight: FontWeight.w700,
+          color: textPrimary,
+        ),
+        titleLarge: TextStyle(
+          fontSize: EclipseTokens.title,
+          fontWeight: FontWeight.w700,
+          color: textPrimary,
+        ),
+        bodyLarge: TextStyle(
+          fontSize: EclipseTokens.body + 2,
+          fontWeight: FontWeight.w500,
+          color: textPrimary,
+        ),
+        bodyMedium: TextStyle(
+          fontSize: EclipseTokens.body,
+          fontWeight: FontWeight.w500,
+          color: textPrimary,
+        ),
+        labelSmall: TextStyle(
+          fontSize: EclipseTokens.caption,
+          fontWeight: FontWeight.w500,
+          color: textSecondary,
+          letterSpacing: 0.4,
+        ),
+      );
+
   static ThemeData _build() {
     final brightness = _dark ? Brightness.dark : Brightness.light;
-    return ThemeData(
+    final colorScheme = ColorScheme(
+      brightness: brightness,
+      primary: goldAccent,
+      onPrimary: onGold,
+      secondary: goldLight,
+      onSecondary: onGold,
+      error: errorRed,
+      onError: onGold,
+      surface: cardDark,
+      onSurface: textPrimary,
+    );
+
+    final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       scaffoldBackgroundColor: eclipseBlack,
-      colorScheme: ColorScheme(
-        brightness: brightness,
-        primary: goldAccent,
-        onPrimary: onGold,
-        secondary: goldLight,
-        onSecondary: onGold,
-        error: errorRed,
-        onError: _dark ? onGold : Colors.white,
-        surface: cardDark,
-        onSurface: textPrimary,
-      ),
+      colorScheme: colorScheme,
+      textTheme: _typeScale,
       cardTheme: CardThemeData(
         color: cardDark,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(EclipseTokens.radiusXl),
           side: BorderSide(color: cardBorder),
         ),
       ),
@@ -111,7 +152,7 @@ class AppTheme {
         type: BottomNavigationBarType.fixed,
         showSelectedLabels: true,
         showUnselectedLabels: true,
-        selectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        selectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         unselectedLabelStyle: const TextStyle(fontSize: 12),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -137,15 +178,15 @@ class AppTheme {
         filled: true,
         fillColor: cardDark,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(EclipseTokens.radiusMd),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(EclipseTokens.radiusMd),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(EclipseTokens.radiusMd),
           borderSide: BorderSide(color: goldAccent, width: 1.5),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -156,13 +197,57 @@ class AppTheme {
         elevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          fontSize: 18,
+          fontSize: EclipseTokens.title,
           fontWeight: FontWeight.w700,
           color: textPrimary,
         ),
         iconTheme: IconThemeData(color: textPrimary),
       ),
       dividerTheme: DividerThemeData(color: cardBorder),
+      dialogTheme: DialogThemeData(
+        backgroundColor: cardDark,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(EclipseTokens.radiusXl),
+          side: BorderSide(color: goldAccent.withValues(alpha: 0.45)),
+        ),
+        titleTextStyle: TextStyle(
+          fontSize: EclipseTokens.title,
+          fontWeight: FontWeight.w700,
+          color: textPrimary,
+        ),
+        contentTextStyle: TextStyle(
+          fontSize: EclipseTokens.body + 1,
+          color: textSecondary,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: cardDarkSecondary,
+        selectedColor: goldAccent,
+        side: BorderSide(color: cardBorder),
+        labelStyle: TextStyle(fontSize: EclipseTokens.body - 1, color: textPrimary),
+        secondaryLabelStyle: const TextStyle(fontSize: EclipseTokens.body - 1, color: onGold),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(EclipseTokens.radiusSm),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? onGold : textMuted,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? goldAccent : cardBorder,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: cardDarkSecondary,
+        contentTextStyle: TextStyle(color: textPrimary, fontSize: EclipseTokens.body),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(EclipseTokens.radiusMd),
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
+    return base;
   }
 }

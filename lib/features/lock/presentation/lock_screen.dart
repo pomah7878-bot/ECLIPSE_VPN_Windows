@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/app_lock_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/brand_wordmark.dart';
 import '../../../core/widgets/eclipse_logo.dart';
 
 /// Экран PIN-блокировки приложения.
@@ -57,7 +58,7 @@ class _LockScreenState extends State<LockScreen> {
               children: [
                 const EclipseLogo(size: 92),
                 const SizedBox(height: 20),
-                const Text('ECLIPSE VPN', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                const EclipseWordmark(),
                 const SizedBox(height: 6),
                 Text('Введите PIN для входа', style: TextStyle(color: AppTheme.textSecondary)),
                 const SizedBox(height: 20),

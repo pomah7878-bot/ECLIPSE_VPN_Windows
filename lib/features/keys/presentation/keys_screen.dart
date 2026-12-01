@@ -304,7 +304,7 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: AppTheme.eclipseBlack, borderRadius: BorderRadius.circular(12)),
                   child: QrImageView(data: subUrl, size: 190),
                 ),
                 const SizedBox(height: 12),

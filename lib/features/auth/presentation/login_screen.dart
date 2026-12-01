@@ -5,9 +5,9 @@ import '../../../core/api/auth_api.dart';
 import '../../../core/services/oauth_service.dart';
 import '../../../core/services/session_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/brand_wordmark.dart';
 import '../../../core/widgets/eclipse_logo.dart';
 import '../../import/presentation/import_screen.dart';
-import 'email_login_screen.dart';
 import 'phone_login_screen.dart';
 
 /// Содержимое экрана входа — по Android-приложению:
@@ -91,14 +91,6 @@ class _LoginContentState extends State<LoginContent> {
     if (ok == true) _finishLogin();
   }
 
-  Future<void> _showEmailLogin() async {
-    final ok = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(builder: (_) => const EmailLoginScreen()),
-    );
-    if (ok == true) _finishLogin();
-  }
-
   Future<void> _openImport() async {
     await Navigator.push<bool>(
       context,
@@ -164,24 +156,8 @@ class _LoginContentState extends State<LoginContent> {
               children: [
                 const EclipseLogo(size: 150),
                 const SizedBox(height: 12),
-                Text(
-                  'ECLIPSE',
-                  style: TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 6,
-                    color: AppTheme.goldAccent,
-                  ),
-                ),
+                const EclipseWordmark(large: true),
                 const SizedBox(height: 4),
-                Text(
-                  'Unlimited',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w500,
-                    color: AppTheme.goldAccent,
-                  ),
-                ),
                 const SizedBox(height: 16),
                 Text(
                   'VPN без сложных настроек',
@@ -214,12 +190,6 @@ class _LoginContentState extends State<LoginContent> {
                   label: 'Войти по номеру телефона',
                   gold: false,
                   onPressed: _isLoading ? null : _showPhoneNotice,
-                ),
-                const SizedBox(height: 14),
-                _PillButton(
-                  label: 'Войти по email',
-                  gold: false,
-                  onPressed: _isLoading ? null : _showEmailLogin,
                 ),
                 const SizedBox(height: 14),
                 _PillButton(

@@ -3,6 +3,7 @@ import 'dart:math' show cos, pi, sin;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_tokens.dart';
 
 /// Кнопка питания как в Android-приложении:
 /// - отключено: тёмный круг, тонкое золотое кольцо, тонкие лучи,
@@ -66,8 +67,8 @@ class PowerButton extends StatelessWidget {
                       const Stack(
                         alignment: Alignment.center,
                         children: [
-                          Icon(Icons.shield, color: Color(0xFF27c46d), size: 56),
-                          Icon(Icons.check, color: Colors.white, size: 30),
+                          Icon(Icons.shield, color: EclipseTokens.success, size: 56),
+                          Icon(Icons.check, color: AppTheme.onGold, size: 30),
                         ],
                       )
                     else
@@ -84,7 +85,7 @@ class PowerButton extends StatelessWidget {
                         letterSpacing: 1.2,
                         color: isConnected
                             ? AppTheme.goldAccent
-                            : Colors.white,
+                            : AppTheme.textPrimary,
                       ),
                     ),
                     if (isConnected)
@@ -92,10 +93,10 @@ class PowerButton extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           _uptimeText,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: AppTheme.textPrimary,
                           ),
                         ),
                       ),
@@ -170,7 +171,7 @@ class _PowerButtonPainter extends CustomPainter {
     canvas.drawCircle(
       center,
       baseRadius,
-      Paint()..color = const Color(0xFF0a0d14),
+      Paint()..color = EclipseTokens.bgDark,
     );
 
     // 4. Золотое кольцо

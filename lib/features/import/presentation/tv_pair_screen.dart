@@ -123,7 +123,7 @@ class _TvPairScreenState extends State<TvPairScreen> {
               children: [
                 Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                  decoration: BoxDecoration(color: AppTheme.eclipseBlack, borderRadius: BorderRadius.circular(18)),
                   child: QrImageView(data: _session!.url, size: 220),
                 ),
                 const SizedBox(height: 12),
