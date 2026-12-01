@@ -55,7 +55,7 @@ class _AdBlockScreenState extends State<AdBlockScreen> {
             'Базовый список из ${service.ruleCount} доменов одинаков на телефоне, TV и Windows. '
             'Свои домены и импорт добавляются к нему; !домен — исключить. '
             'Изменения применяются при следующем подключении.',
-            style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+            style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
           ),
           const SizedBox(height: 12),
           SwitchListTile(
@@ -87,7 +87,7 @@ class _AdBlockScreenState extends State<AdBlockScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Формат: домен, ||домен^, *.домен, hosts-запись, # комментарий, !домен — исключить.',
             style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
           ),
@@ -99,11 +99,10 @@ class _AdBlockScreenState extends State<AdBlockScreen> {
               TextButton(
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: service.defaultText));
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Базовый список скопирован')),
-                    );
-                  }
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Базовый список скопирован')),
+                  );
                 },
                 child: const Text('Скопировать базовый список'),
               ),

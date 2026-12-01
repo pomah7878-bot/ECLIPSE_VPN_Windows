@@ -112,8 +112,12 @@ class AdBlockService {
 
   static String? normalize(String value) {
     var s = value.toLowerCase().trim();
-    while (s.startsWith('.')) s = s.substring(1);
-    while (s.endsWith('.')) s = s.substring(0, s.length - 1);
+    while (s.startsWith('.')) {
+      s = s.substring(1);
+    }
+    while (s.endsWith('.')) {
+      s = s.substring(0, s.length - 1);
+    }
     if (s.length < 4 || s.length > 253) return null;
     final re = RegExp(
         r'^(?=.{1,253}$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$');
