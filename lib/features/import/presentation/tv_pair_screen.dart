@@ -131,8 +131,14 @@ class _TvPairScreenState extends State<TvPairScreen> {
               children: [
                 Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: AppTheme.eclipseBlack, borderRadius: BorderRadius.circular(18)),
-                  child: QrImageView(data: _session!.url, size: 220),
+                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                  child: QrImageView(
+                    data: _session!.url,
+                    size: 220,
+                    backgroundColor: Colors.white,
+                    eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black),
+                    dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Colors.black),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Text('Код: ${_session!.code}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 4)),
