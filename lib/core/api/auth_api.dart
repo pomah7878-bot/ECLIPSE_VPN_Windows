@@ -48,6 +48,32 @@ class AuthApi {
     }
   }
 
+  /// POST /public/account/avatar/set — своя аватарка (base64 JPG/PNG/WebP ≤512 КБ).
+  /// Возвращает свежую сессию, чтобы UI сразу показал новый аватар.
+  Future<AccountSessionResponse?> setAvatar(String base64) async {
+    final response = await _client.dio.post(
+      '/public/account/avatar/set',
+      data: {'image': base64},
+    );
+    if (response.statusCode == 200 && response.data['ok'] == true) {
+      return await getSession();
+    }
+    throw ApiException(
+      message: response.data['message'] ?? 'Не удалось сохранить аватар',
+    );
+  }
+
+  /// POST /public/account/avatar/reset — вернуть фото из Telegram.
+  Future<AccountSessionResponse?> resetAvatar() async {
+    final response = await _client.dio.post('/public/account/avatar/reset');
+    if (response.statusCode == 200 && response.data['ok'] == true) {
+      return await getSession();
+    }
+    throw ApiException(
+      message: response.data['message'] ?? 'Не удалось сбросить аватар',
+    );
+  }
+
   /// POST /public/account/logout
   Future<void> logout() async {
     try {

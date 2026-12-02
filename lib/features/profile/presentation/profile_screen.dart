@@ -7,6 +7,8 @@ import '../../../core/api/account_api.dart';
 import '../../../core/api/auth_api.dart';
 import '../../../core/services/session_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/eclipse_decoration.dart';
+import '../../../core/widgets/avatar_editor.dart';
 import '../../keys/presentation/keys_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../support/presentation/support_screen.dart';
@@ -110,6 +112,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() => _promoMessage = error ?? 'Промокод применён');
   }
 
+  Future<void> _openAvatarEditor() async {
+    final changed = await AvatarEditor.show(context);
+    if (changed == true) _load();
+  }
+
   void _copy(String label, String? value) {
     if (value == null || value.isEmpty) return;
     Clipboard.setData(ClipboardData(text: value));
@@ -168,14 +175,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     };
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppTheme.cardDark,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
+      decoration: EclipseDecoration.surface(),
       child: Row(
         children: [
-          _avatar(session.avatarBase64),
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: _openAvatarEditor,
+              child: Tooltip(
+                message: 'Изменить аватар',
+                child: _avatar(session.avatarBase64),
+              ),
+            ),
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -228,6 +240,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _menuCard() {
     return _card(Column(
       children: [
+        _row(Icons.account_circle_outlined, 'Аватар', 'своё фото или из Telegram',
+            _openAvatarEditor),
+        _divider(),
         _row(Icons.vpn_key_outlined, 'Мои ключи', 'трафик, QR, устройства', () {
           Navigator.push(context, MaterialPageRoute(builder: (_) => const KeysScreen()));
         }),
@@ -342,11 +357,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _card(Widget child) => Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppTheme.cardDark,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppTheme.cardBorder),
-        ),
+        decoration: EclipseDecoration.surface(radius: 20),
         child: child,
       );
 
