@@ -17,6 +17,7 @@ import '../../../core/services/theme_service.dart';
 import '../../../core/services/tray_service.dart';
 import '../../../core/services/update_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/eclipse_switch.dart';
 import '../../import/presentation/import_screen.dart';
 import 'ad_block_screen.dart';
 import '../../import/presentation/tv_pair_screen.dart';
@@ -352,31 +353,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: Icons.power_settings_new,
             title: 'Автозапуск',
             subtitle: _autostart ? 'Включён' : 'Выключен',
-            trailing: Switch(
-              value: _autostart,
-              activeThumbColor: AppTheme.goldAccent,
-              onChanged: _toggleAutostart,
-            ),
+            trailing: EclipseSwitch(value: _autostart, onChanged: _toggleAutostart),
           ),
           _tile(
             icon: Icons.bolt,
             title: 'Автоподключение',
             subtitle: _autoconnect ? 'VPN включается при появлении сети' : 'Выключено',
-            trailing: Switch(
-              value: _autoconnect,
-              activeThumbColor: AppTheme.goldAccent,
-              onChanged: _toggleAutoConnect,
-            ),
+            trailing: EclipseSwitch(value: _autoconnect, onChanged: _toggleAutoConnect),
           ),
           _tile(
             icon: Icons.notifications_none,
             title: 'Уведомления',
             subtitle: _notifications ? 'Показывать состояние VPN' : 'Выключены',
-            trailing: Switch(
-              value: _notifications,
-              activeThumbColor: AppTheme.goldAccent,
-              onChanged: _toggleNotifications,
-            ),
+            trailing: EclipseSwitch(value: _notifications, onChanged: _toggleNotifications),
           ),
           _tile(
             icon: Icons.link,
@@ -417,11 +406,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 : (KillSwitchService().active
                     ? 'Активен — трафик только через VPN'
                     : 'Включится после подключения VPN'),
-            trailing: Switch(
-              value: _killSwitch,
-              activeThumbColor: AppTheme.goldAccent,
-              onChanged: _toggleKillSwitch,
-            ),
+            trailing: EclipseSwitch(value: _killSwitch, onChanged: _toggleKillSwitch),
           ),
           _tile(
             icon: Icons.lock_outline,

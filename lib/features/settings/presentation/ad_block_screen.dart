@@ -62,7 +62,11 @@ class _AdBlockScreenState extends State<AdBlockScreen> {
             contentPadding: EdgeInsets.zero,
             title: const Text('Блокировка рекламы'),
             value: service.enabled,
-            activeThumbColor: AppTheme.goldAccent,
+            activeTrackColor: AppTheme.goldAccent,
+            activeThumbColor: AppTheme.onGold,
+            inactiveThumbColor: AppTheme.textSecondary,
+            inactiveTrackColor: AppTheme.cardBorder,
+            trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
             onChanged: (value) async {
               await service.setEnabled(value);
               if (mounted) setState(() {});
