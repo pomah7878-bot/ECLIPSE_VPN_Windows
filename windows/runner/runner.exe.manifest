@@ -8,8 +8,9 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
-        <!-- TUN-адаптер и правила Firewall требуют администратора; встроенный
-             манифест имеет приоритет над внешним app_manifest. -->
+        <!-- TUN adapter and firewall rules need admin; the embedded manifest
+             takes priority over the external app_manifest. Keep this file ASCII:
+             mt.exe fails on non-ASCII characters (LNK1327). -->
         <requestedExecutionLevel level="requireAdministrator" uiAccess="false"/>
       </requestedPrivileges>
     </security>
