@@ -38,6 +38,19 @@ class SiteTestService {
 
   static const Duration timeout = Duration(seconds: 12);
 
+  /// Один Dio на все проверки: новый экземпляр на каждый URL копил idle-сокеты.
+  final Dio _dio = Dio(BaseOptions(
+    connectTimeout: timeout,
+    receiveTimeout: timeout,
+    validateStatus: (code) => true,
+    headers: {
+      'Accept': '*/*',
+      'Connection': 'close',
+      'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+    },
+  ));
+
   final ValueNotifier<List<SiteTestResult>> results = ValueNotifier<List<SiteTestResult>>([]);
   final ValueNotifier<bool> checking = ValueNotifier<bool>(false);
 
@@ -69,18 +82,7 @@ class SiteTestService {
     for (final url in target.urls) {
       final started = DateTime.now();
       try {
-        final dio = Dio(BaseOptions(
-          connectTimeout: timeout,
-          receiveTimeout: timeout,
-          validateStatus: (code) => true,
-          headers: {
-            'Accept': '*/*',
-            'Connection': 'close',
-            'User-Agent':
-                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
-          },
-        ));
-        final response = await dio.get(url);
+        final response = await _dio.get(url);
         final code = response.statusCode ?? 0;
         // 5xx means the request was refused; 403/404 still means the site was reachable.
         final ok = code > 0 && code < 500;

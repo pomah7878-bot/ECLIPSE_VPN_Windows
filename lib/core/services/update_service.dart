@@ -25,11 +25,15 @@ class UpdateService {
     final data = Map<String, dynamic>.from(response.data as Map);
     if (data['ok'] != true) return null;
     final version = (data['version']?.toString() ?? '').trim();
-    if (version.isEmpty || !_isNewer(version, SupportScreen.appVersion)) return null;
+    // Версия попадает в имя файла — принимаем только строгий semver.
+    if (!RegExp(r'^\d+\.\d+\.\d+$').hasMatch(version)) return null;
+    if (!_isNewer(version, SupportScreen.appVersion)) return null;
 
     final url = data['download_url']?.toString() ?? '';
-    if (url.isEmpty) return null;
+    // Обновление — только по https и с контрольной суммой, иначе не предлагаем.
+    if (!url.startsWith('https://')) return null;
     final sha = (data['sha256']?.toString() ?? '').toLowerCase();
+    if (sha.isEmpty) return null;
     final size = int.tryParse('${data['size']}') ?? 0;
     return UpdateInfo(
       version: version,
@@ -54,13 +58,11 @@ class UpdateService {
       },
       deleteOnError: true,
     );
-    if (info.sha256.isNotEmpty) {
-      final file = File(path);
-      final actual = (sha256.convert(await file.readAsBytes())).toString();
-      if (actual != info.sha256.toLowerCase()) {
-        await file.delete();
-        throw const UpdateException('Контрольная сумма обновления не совпала');
-      }
+    final file = File(path);
+    final actual = (sha256.convert(await file.readAsBytes())).toString();
+    if (actual != info.sha256.toLowerCase()) {
+      await file.delete();
+      throw const UpdateException('Контрольная сумма обновления не совпала');
     }
     return path;
   }

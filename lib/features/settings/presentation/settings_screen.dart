@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';
 
@@ -16,6 +14,7 @@ import '../../../core/services/settings_service.dart';
 import '../../../core/services/site_test_service.dart';
 import '../../../core/services/split_tunnel_service.dart';
 import '../../../core/services/theme_service.dart';
+import '../../../core/services/tray_service.dart';
 import '../../../core/services/update_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../import/presentation/import_screen.dart';
@@ -161,7 +160,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
-    controller.dispose();
+    // Диалог ещё анимирует закрытие — контроллер не должен умереть раньше.
+    Future<void>.delayed(const Duration(milliseconds: 350), controller.dispose);
     return pin;
   }
 
@@ -242,14 +242,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       try {
         final path = await UpdateService().download(info, (p) => progress.value = p);
         if (mounted) Navigator.of(context, rootNavigator: true).pop();
+        await dialog;
+        progress.dispose();
         await UpdateService().runInstaller(path);
-        exit(0);
+        // Штатный выход: Kill Switch снимает правила, VPN останавливается,
+        // sing-box не остаётся сиротой. Инсталлятор перезапустит приложение.
+        await TrayService().quit();
       } catch (e) {
         if (mounted) Navigator.of(context, rootNavigator: true).pop();
-        _snack('Не удалось скачать обновление');
-      } finally {
-        progress.dispose();
         await dialog;
+        progress.dispose();
+        _snack('Не удалось скачать обновление');
       }
     } catch (_) {
       _snack('Не удалось проверить обновление');

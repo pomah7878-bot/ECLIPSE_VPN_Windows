@@ -49,7 +49,7 @@ class _AvatarEditorDialogState extends State<_AvatarEditorDialog> {
         dialogTitle: 'Выберите аватар',
       );
       final bytes = result?.files.single.bytes;
-      if (bytes == null) return;
+      if (bytes == null || !mounted) return;
       setState(() {
         _bytes = bytes;
         _zoom = 1;
@@ -58,7 +58,7 @@ class _AvatarEditorDialogState extends State<_AvatarEditorDialog> {
         _error = null;
       });
     } catch (e) {
-      setState(() => _error = 'Не удалось открыть файл');
+      if (mounted) setState(() => _error = 'Не удалось открыть файл');
     }
   }
 
@@ -71,6 +71,7 @@ class _AvatarEditorDialogState extends State<_AvatarEditorDialog> {
       if (boundary == null) throw StateError('Нет превью аватара');
       final image = await boundary.toImage(pixelRatio: 2.0);
       final data = await image.toByteData(format: ImageByteFormat.png);
+      image.dispose();
       if (data == null) throw StateError('Не удалось подготовить изображение');
 
       final session = await _auth.setAvatar(base64Encode(data.buffer.asUint8List()));

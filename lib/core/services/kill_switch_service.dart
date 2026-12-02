@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -94,10 +95,12 @@ class KillSwitchService {
   Future<void> _apply() async {
     if (!Platform.isWindows) return;
     final exe = Platform.resolvedExecutable;
-    final core = p.join(p.dirname(exe), 'sing-box.exe');
+    // Тот же поиск ядра, что и у VpnService: портативная раскладка кладёт
+    // sing-box в подкаталог, и жёсткий путь рядом с exe ломал Kill Switch.
+    final core = VpnService.findSingBoxExe();
     final systemRoot = Platform.environment['SystemRoot'] ?? r'C:\Windows';
     final svchost = p.join(systemRoot, 'System32', 'svchost.exe');
-    if (!File(core).existsSync()) {
+    if (core == null) {
       throw const KillSwitchException('sing-box.exe не найден');
     }
     if (!File(svchost).existsSync()) {
@@ -118,6 +121,7 @@ class KillSwitchService {
 
     // Маркер ставим ДО смены политики: если приложение упадёт между этими
     // шагами, следующий запуск всё равно снимет блокировку.
+    await _savePolicy();
     await _setMarker(true);
     final result = await Process.run('netsh', [
       'advfirewall',
@@ -140,14 +144,7 @@ class KillSwitchService {
     var restored = false;
     try {
       await _deleteRules();
-      final result = await Process.run('netsh', [
-        'advfirewall',
-        'set',
-        'allprofiles',
-        'firewallpolicy',
-        'blockinbound,allowoutbound',
-      ]);
-      restored = result.exitCode == 0;
+      restored = await _restorePolicy();
       if (!restored) {
         throw const KillSwitchException('Firewall не подтвердил снятие блокировки');
       }
@@ -157,8 +154,69 @@ class KillSwitchService {
       _active = !restored;
       // Маркер снимаем только при успешном восстановлении: иначе следующий
       // запуск должен повторить попытку, а не оставить пользователя без сети.
-      if (restored) await _setMarker(false);
+      if (restored) {
+        await _setMarker(false);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_policyKey);
+      }
     }
+  }
+
+  static const _policyKey = 'kill_switch_saved_policy';
+
+  /// Исходная политика брандмауэра читается из реестра (не зависит от языка ОС)
+  /// и сохраняется в prefs: Kill Switch обязан вернуть её, а не навязать свою.
+  Future<void> _savePolicy() async {
+    final policy = <String, String>{};
+    const profiles = {
+      'DomainProfile': 'domainprofile',
+      'StandardProfile': 'privateprofile',
+      'PublicProfile': 'publicprofile',
+    };
+    for (final entry in profiles.entries) {
+      final key =
+          'HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\${entry.key}';
+      final inbound = await _regAction(key, 'DefaultInboundAction', 1);
+      final outbound = await _regAction(key, 'DefaultOutboundAction', 0);
+      policy[entry.value] =
+          '${inbound == 1 ? 'blockinbound' : 'allowinbound'},${outbound == 1 ? 'blockoutbound' : 'allowoutbound'}';
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_policyKey, jsonEncode(policy));
+  }
+
+  Future<int> _regAction(String key, String value, int fallback) async {
+    try {
+      final r = await Process.run('reg', ['query', key, '/v', value]);
+      if (r.exitCode != 0) return fallback;
+      final m = RegExp(r'REG_DWORD\s+0x([0-9a-fA-F]+)').firstMatch('${r.stdout}');
+      return m == null ? fallback : (int.tryParse(m.group(1)!, radix: 16) ?? fallback);
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  Future<bool> _restorePolicy() async {
+    Map<String, String>? saved;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_policyKey);
+      if (raw != null) saved = Map<String, String>.from(jsonDecode(raw) as Map);
+    } catch (_) {}
+    if (saved == null || saved.isEmpty) {
+      final r = await Process.run('netsh', [
+        'advfirewall', 'set', 'allprofiles', 'firewallpolicy', 'blockinbound,allowoutbound',
+      ]);
+      return r.exitCode == 0;
+    }
+    var ok = true;
+    for (final entry in saved.entries) {
+      final r = await Process.run('netsh', [
+        'advfirewall', 'set', entry.key, 'firewallpolicy', entry.value,
+      ]);
+      ok = ok && r.exitCode == 0;
+    }
+    return ok;
   }
 
   Future<void> _deleteRules() async {

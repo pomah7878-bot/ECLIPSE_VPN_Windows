@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../app_version.dart';
 import 'settings_service.dart';
 
 /// Сервер из подписки: имя (из #fragment) и ссылка-конфиг.
@@ -29,7 +30,7 @@ class SubscriptionService {
     headers: {
       'X-Eclipse-App': '1',
       'X-Eclipse-Platform': 'windows',
-      'User-Agent': 'ECLIPSE-Windows/0.8.2',
+      'User-Agent': 'ECLIPSE-Windows/$appVersion',
     },
   ));
 

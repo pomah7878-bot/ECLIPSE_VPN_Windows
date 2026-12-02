@@ -269,10 +269,19 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
     final orderId = _orderId;
     if (orderId == null || _polling) return;
     _polling = true;
+    final deadline = DateTime.now().add(const Duration(minutes: 15));
 
     Future.doWhile(() async {
       await Future.delayed(const Duration(seconds: 3));
       if (!mounted || !_polling) return false;
+      if (DateTime.now().isAfter(deadline)) {
+        _polling = false;
+        setState(() {
+          _state = _PurchaseState.paymentFailed;
+          _errorMessage = 'Время ожидания оплаты истекло';
+        });
+        return false;
+      }
 
       try {
         final status = isRenew
@@ -323,7 +332,11 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
 
   Future<void> _logout() async {
     _polling = false;
-    await _authApi.logout();
+    try {
+      await _authApi.logout();
+    } catch (_) {
+      // Офлайн: серверную сессию не снять, но локальный выход выполняем.
+    }
     SessionService.setLoggedIn(false);
     if (!mounted) return;
     setState(() {

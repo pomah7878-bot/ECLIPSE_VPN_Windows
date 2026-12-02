@@ -35,6 +35,8 @@ class _TvPairScreenState extends State<TvPairScreen> {
     super.dispose();
   }
 
+  DateTime? _expiresAt;
+
   Future<void> _create() async {
     setState(() {
       _loading = true;
@@ -48,6 +50,7 @@ class _TvPairScreenState extends State<TvPairScreen> {
         _session = session;
         _loading = false;
       });
+      _expiresAt = DateTime.now().add(Duration(seconds: session.expiresIn));
       _poll?.cancel();
       _poll = Timer.periodic(const Duration(seconds: 2), (_) => _check());
     } catch (_) {
@@ -62,6 +65,11 @@ class _TvPairScreenState extends State<TvPairScreen> {
   Future<void> _check() async {
     final session = _session;
     if (session == null || _received) return;
+    if (_expiresAt != null && DateTime.now().isAfter(_expiresAt!)) {
+      _poll?.cancel();
+      if (mounted) setState(() => _error = 'QR-код истёк. Создайте новый.');
+      return;
+    }
     try {
       final body = await _api.fetchBody(session);
       if (!mounted || body == null) return;

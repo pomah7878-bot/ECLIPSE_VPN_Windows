@@ -22,7 +22,8 @@ class TrayService with TrayListener {
   StreamSubscription<VpnStatus>? _vpnSub;
 
   /// Callback полного выхода из приложения (вызывается из меню «Выход»).
-  void Function()? onQuit;
+  /// Async: процесс не должен умереть раньше, чем Kill Switch снимет правила.
+  Future<void> Function()? onQuit;
 
   Future<void> init() async {
     if (_initialized) return;
@@ -143,15 +144,20 @@ class TrayService with TrayListener {
     await windowManager.focus();
   }
 
-  /// Полный выход: остановить VPN, уничтожить трей и окно.
+  /// Полный выход: уничтожить трей и дождаться единой точки выхода.
   Future<void> quit() async {
-    await VpnService().disconnect();
     if (_initialized) {
       trayManager.removeListener(this);
       await trayManager.destroy();
     }
     await _vpnSub?.cancel();
-    onQuit?.call();
+    // onQuit снимает правила Kill Switch и останавливает VPN ДО exit(0):
+    // иначе компьютер остаётся без интернета до следующего запуска.
+    if (onQuit != null) {
+      await onQuit!.call();
+      return;
+    }
+    await VpnService().disconnect();
     await windowManager.destroy();
     exit(0);
   }

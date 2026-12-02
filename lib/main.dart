@@ -31,8 +31,13 @@ Future<void> main(List<String> args) async {
   // Второй экземпляр, запущенный Windows по deep-link'у eclipsevpn://,
   // пересылает URL первому экземпляру и завершается.
   final deepLink = await DeepLinkService.handleLaunchArgs(args);
-  if (deepLink != null) {
-    await DeepLinkService.forwardToRunningInstance(deepLink);
+  if (deepLink != null &&
+      await DeepLinkService.forwardToRunningInstance(deepLink)) {
+    exit(0);
+  }
+  // Повторный запуск ярлыка: активируем уже работающее окно и выходим.
+  if (deepLink == null &&
+      await DeepLinkService.forwardToRunningInstance('eclipsevpn://activate')) {
     exit(0);
   }
 
@@ -66,10 +71,14 @@ Future<void> main(List<String> args) async {
   await KillSwitchService().recoverOnStartup();
   launchAtStartup.setup(appName: 'ECLIPSE VPN', appPath: Platform.resolvedExecutable);
   await DeepLinkService.instance.startReceiver();
-  DeepLinkService.instance.imports.listen((value) {
-    if (ImportService.looksSupported(value)) ImportService().setUrl(value);
-  });
+  DeepLinkService.instance.imports.listen(requestExternalImport);
   await DeepLinkService.registerProtocolHandler();
+  // Deep-link холодного старта: первый экземпляр не запущен — обрабатываем сами.
+  if (deepLink != null) {
+    DeepLinkService.instance.injectLaunchCode(deepLink);
+    final imported = DeepLinkService.parseImport(deepLink);
+    if (imported != null) requestExternalImport(imported);
+  }
 
   // Тихая проверка сохранённой cookie-сессии
   bool isLoggedIn = false;
@@ -83,6 +92,43 @@ Future<void> main(List<String> args) async {
   SessionService.setLoggedIn(isLoggedIn);
 
   runApp(const EclipseVPNApp());
+}
+
+/// Навигатор всего приложения: диалоги поверх текущего экрана.
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+
+/// Импорт подписки извне (deep-link или второй экземпляр) — только с
+/// подтверждения пользователя: приёмник не должен молча менять VPN.
+void requestExternalImport(String url) {
+  if (!ImportService.looksSupported(url)) return;
+  final ctx = appNavigatorKey.currentContext;
+  if (ctx == null) {
+    // UI ещё не поднялся — повторим после первого кадра.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = appNavigatorKey.currentContext;
+      if (c != null) _showImportDialog(c, url);
+    });
+    return;
+  }
+  _showImportDialog(ctx, url);
+}
+
+void _showImportDialog(BuildContext ctx, String url) {
+  final host = Uri.tryParse(url)?.host ?? url;
+  showDialog<bool>(
+    context: ctx,
+    builder: (dctx) => AlertDialog(
+      backgroundColor: AppTheme.cardDark,
+      title: const Text('Импорт подписки'),
+      content: Text('Извне получена ссылка на подписку ($host).\n\nИмпортировать её в ECLIPSE VPN? Текущая подписка будет заменена.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('Отмена')),
+        TextButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('Импортировать')),
+      ],
+    ),
+  ).then((ok) {
+    if (ok == true) ImportService().setUrl(url);
+  });
 }
 
 class EclipseVPNApp extends StatefulWidget {
@@ -165,6 +211,7 @@ class _EclipseVPNAppState extends State<EclipseVPNApp>
   Future<void> _quit() async {
     await KillSwitchService().onExit();
     await _vpn.disconnect();
+    await windowManager.destroy();
     exit(0);
   }
 
@@ -201,6 +248,7 @@ class _EclipseVPNAppState extends State<EclipseVPNApp>
         AppTheme.apply(dark);
         return MaterialApp(
           key: ValueKey(dark),
+          navigatorKey: appNavigatorKey,
           title: 'ECLIPSE VPN',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.currentTheme,

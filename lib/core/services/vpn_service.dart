@@ -219,7 +219,7 @@ class VpnService {
       _log('Config: $configPath (режим: ${mode.title})');
 
       // 4. sing-box.exe + wintun.dll
-      final exePath = _findSingBoxExe();
+      final exePath = findSingBoxExe();
       if (exePath == null) {
         _setState(VpnState.error,
             'sing-box.exe не найден.\nПереустановите приложение.');
@@ -323,6 +323,7 @@ class VpnService {
       }
 
       _log('sing-box запущен');
+      _watchProcess(_process!);
       return true;
     } catch (e) {
       _log('Не удалось запустить sing-box: $e');
@@ -332,6 +333,18 @@ class VpnService {
   }
 
   static const int _stillRunningSentinel = -99999;
+
+  /// Ядро может умереть и позже старта: без мониторинга UI навсегда остался бы
+  /// «подключённым» с нулевой статистикой, а Kill Switch продолжал бы блокировать сеть.
+  void _watchProcess(Process proc) {
+    proc.exitCode.then((code) {
+      if (_process != proc) return; // штатная остановка уже обнулила _process
+      _process = null;
+      _stopStats();
+      _log('sing-box неожиданно завершился, код $code');
+      _setState(VpnState.error, 'VPN-ядро остановилось (код $code). Переподключитесь.');
+    });
+  }
 
   Future<void> _stopProcess() async {
     final proc = _process;
@@ -349,10 +362,16 @@ class VpnService {
     }
   }
 
-  /// Убивает sing-box, оставшийся без родительского приложения.
+  /// Убивает только свой осиротевший sing-box: taskkill /IM убил бы и чужие VPN.
   Future<void> _killOrphanedSingBox() async {
     try {
-      final r = await Process.run('taskkill', ['/IM', 'sing-box.exe', '/F']);
+      final own = findSingBoxExe();
+      if (own == null) return;
+      final path = own.replaceAll("'", "''");
+      final cmd = "Get-CimInstance Win32_Process -Filter \"Name='sing-box.exe'\" | "
+          "Where-Object { \$_.ExecutablePath -eq '$path' } | "
+          "ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }";
+      final r = await Process.run('powershell', ['-NoProfile', '-Command', cmd]);
       if (r.exitCode == 0) _log('Осиротевший sing-box остановлен');
     } catch (_) {}
   }
@@ -471,7 +490,8 @@ class VpnService {
     return configPath;
   }
 
-  String? _findSingBoxExe() {
+  /// Общий поиск ядра: используется и VpnService, и Kill Switch.
+  static String? findSingBoxExe() {
     // 1. Рядом с .exe приложения (установщик кладёт туда же)
     try {
       final exeDir = p.dirname(Platform.resolvedExecutable);

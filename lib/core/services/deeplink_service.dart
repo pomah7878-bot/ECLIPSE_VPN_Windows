@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:window_manager/window_manager.dart';
 
 /// Приём deep-link'ов eclipsevpn:// на Windows.
 ///
@@ -107,17 +108,32 @@ class DeepLinkService {
       return;
     }
     _server!.listen((request) async {
+      // Запросы из браузера (Origin / Sec-Fetch-Site) отклоняем: иначе любой
+      // сайт может подсунуть локальному приёмнику подписку или OAuth-код.
+      final origin = request.headers.value('origin');
+      final fetchSite = request.headers.value('sec-fetch-site');
+      if (origin != null || (fetchSite != null && fetchSite != 'none')) {
+        request.response.statusCode = 403;
+        await request.response.close();
+        return;
+      }
       final url = request.uri.queryParameters['url'];
       if (request.uri.path == '/deeplink' && url != null) {
-        final imported = parseImport(url);
-        if (imported != null && !_importController.isClosed) {
-          _importController.add(imported);
-        }
-        final code = parseCode(url);
-        if (code != null && !_codeController.isClosed) {
-          _pendingCode = code;
-          _pendingCodeAt = DateTime.now();
-          _codeController.add(code);
+        if (url == '${scheme}activate') {
+          // Повторный запуск ярлыка: показываем уже работающее окно.
+          await windowManager.show();
+          await windowManager.focus();
+        } else {
+          final imported = parseImport(url);
+          if (imported != null && !_importController.isClosed) {
+            _importController.add(imported);
+          }
+          final code = parseCode(url);
+          if (code != null && !_codeController.isClosed) {
+            _pendingCode = code;
+            _pendingCodeAt = DateTime.now();
+            _codeController.add(code);
+          }
         }
       }
       request.response

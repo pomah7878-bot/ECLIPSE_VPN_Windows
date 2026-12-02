@@ -204,7 +204,7 @@ class ConfigGenerator {
         'type': 'vless',
         'tag': 'proxy',
         'server': uri.host,
-        'server_port': uri.port,
+        'server_port': uri.hasPort ? uri.port : 443,
         'uuid': uuid,
       };
 
@@ -272,7 +272,7 @@ class ConfigGenerator {
         'type': 'trojan',
         'tag': 'proxy',
         'server': uri.host,
-        'server_port': uri.port,
+        'server_port': uri.hasPort ? uri.port : 443,
         'password': password,
       };
 
@@ -309,7 +309,7 @@ class ConfigGenerator {
         'type': 'hysteria2',
         'tag': 'proxy',
         'server': uri.host,
-        'server_port': uri.port,
+        'server_port': uri.hasPort ? uri.port : 443,
         'password': password,
         'tls': {
           'enabled': true,
@@ -317,6 +317,11 @@ class ConfigGenerator {
           if (params['insecure'] == '1') 'insecure': true,
         },
       };
+      // Salamander-обфускация: без неё серверы с obfs не подключались.
+      final obfs = params['obfs'];
+      if (obfs != null && obfs.isNotEmpty) {
+        out['obfs'] = {'type': obfs, 'password': params['obfs-password'] ?? ''};
+      }
       return out;
     } catch (_) {
       return null;

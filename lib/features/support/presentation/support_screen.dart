@@ -8,6 +8,7 @@ import '../../../core/api/support_api.dart';
 import '../../../core/services/config_generator.dart';
 import '../../../core/services/settings_service.dart';
 import '../../../core/services/vpn_service.dart';
+import '../../../core/app_version.dart' as ver;
 import '../../../core/theme/app_theme.dart';
 
 /// Вкладка «Поддержка» — чат с AI-помощником ECLIPSE, как в Android:
@@ -16,7 +17,7 @@ import '../../../core/theme/app_theme.dart';
 class SupportScreen extends StatefulWidget {
   const SupportScreen({super.key});
 
-  static const String appVersion = '0.9.8';
+  static const String appVersion = ver.appVersion;
 
   @override
   State<SupportScreen> createState() => _SupportScreenState();
