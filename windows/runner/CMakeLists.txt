@@ -20,6 +20,11 @@ add_executable(${BINARY_NAME} WIN32
 # that need different build settings.
 apply_standard_settings(${BINARY_NAME})
 
+# TUN adapter and firewall rules require admin. The UAC level is set on the
+# linker: a trustInfo block inside runner.exe.manifest conflicts with the
+# linker-generated manifest and makes mt.exe fail (LNK1327).
+target_link_options(${BINARY_NAME} PRIVATE "/MANIFESTUAC:\"level='requireAdministrator' uiAccess='false'\"")
+
 # Add preprocessor definitions for the build version.
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION=\"${FLUTTER_VERSION}\"")
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MAJOR=${FLUTTER_VERSION_MAJOR}")
