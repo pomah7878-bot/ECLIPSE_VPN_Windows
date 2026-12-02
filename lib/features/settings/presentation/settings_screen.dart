@@ -302,7 +302,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final mode = SettingsService().routingMode;
     return Scaffold(
-      backgroundColor: AppTheme.eclipseBlack,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Настройки')),
       body: ListView(
         padding: const EdgeInsets.all(20),

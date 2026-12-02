@@ -137,6 +137,12 @@ class AppTheme {
       scaffoldBackgroundColor: eclipseBlack,
       colorScheme: colorScheme,
       textTheme: _typeScale,
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const _EclipseFadeTransition(),
+        },
+      ),
       cardTheme: CardThemeData(
         color: cardDark,
         elevation: 0,
@@ -249,5 +255,24 @@ class AppTheme {
       ),
     );
     return base;
+  }
+}
+
+/// Плавный fade между экранами — как в Android TV (200 ms).
+class _EclipseFadeTransition extends PageTransitionsBuilder {
+  const _EclipseFadeTransition();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+      child: child,
+    );
   }
 }

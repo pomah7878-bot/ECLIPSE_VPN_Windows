@@ -22,6 +22,7 @@ import 'core/services/theme_service.dart';
 import 'core/services/tray_service.dart';
 import 'core/services/vpn_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/eclipse_backdrop.dart';
 import 'features/lock/presentation/lock_screen.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
 import 'features/shell/presentation/main_screen.dart';
@@ -203,6 +204,12 @@ class _EclipseVPNAppState extends State<EclipseVPNApp>
           title: 'ECLIPSE VPN',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.currentTheme,
+          builder: (context, child) => Stack(
+            children: [
+              const Positioned.fill(child: EclipseBackdrop()),
+              if (child != null) child,
+            ],
+          ),
           home: ValueListenableBuilder<bool>(
             valueListenable: OnboardingService().done,
             builder: (_, done, __) {

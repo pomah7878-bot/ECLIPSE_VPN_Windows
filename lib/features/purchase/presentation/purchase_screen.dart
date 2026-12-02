@@ -339,7 +339,7 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.eclipseBlack,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Личный кабинет')),
       body: SafeArea(
         child: Padding(

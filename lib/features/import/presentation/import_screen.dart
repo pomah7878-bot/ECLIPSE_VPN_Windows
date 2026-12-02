@@ -84,7 +84,7 @@ class _ImportScreenState extends State<ImportScreen> {
   Widget build(BuildContext context) {
     final imported = ImportService().isImported;
     return Scaffold(
-      backgroundColor: AppTheme.eclipseBlack,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Импорт подписки')),
       body: ListView(
         padding: const EdgeInsets.all(20),

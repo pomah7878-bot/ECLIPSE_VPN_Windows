@@ -45,7 +45,7 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.eclipseBlack,
+      backgroundColor: Colors.transparent,
       body: AnimatedBuilder(
         animation: Listenable.merge([
           SessionService.loggedIn,

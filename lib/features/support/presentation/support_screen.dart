@@ -134,7 +134,7 @@ class _SupportScreenState extends State<SupportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.eclipseBlack,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Поддержка')),
       body: Column(
         children: [

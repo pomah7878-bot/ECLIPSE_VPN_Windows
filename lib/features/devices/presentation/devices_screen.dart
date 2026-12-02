@@ -151,7 +151,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.eclipseBlack,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Мои устройства')),
       body: RefreshIndicator(
         onRefresh: _load,

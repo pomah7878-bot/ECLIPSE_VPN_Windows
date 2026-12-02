@@ -7,6 +7,7 @@ import '../../../core/services/config_generator.dart';
 import '../../../core/services/settings_service.dart';
 import '../../../core/services/vpn_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/eclipse_decoration.dart';
 import '../../../core/widgets/brand_wordmark.dart';
 import '../../../core/widgets/eclipse_logo.dart';
 import '../../modes/presentation/modes_screen.dart';
@@ -93,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen>
     final hasLogs = _vpn.logs.isNotEmpty;
 
     return Container(
-      color: AppTheme.eclipseBlack,
+      color: Colors.transparent,
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -416,11 +417,7 @@ class _BaseCard extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        decoration: BoxDecoration(
-          color: AppTheme.cardDark,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppTheme.cardBorder),
-        ),
+        decoration: EclipseDecoration.surface(),
         child: child,
       ),
     );

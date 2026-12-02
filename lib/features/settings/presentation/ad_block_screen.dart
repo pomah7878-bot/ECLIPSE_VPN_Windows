@@ -46,7 +46,7 @@ class _AdBlockScreenState extends State<AdBlockScreen> {
   Widget build(BuildContext context) {
     final service = AdBlockService();
     return Scaffold(
-      backgroundColor: AppTheme.eclipseBlack,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Списки рекламы')),
       body: ListView(
         padding: const EdgeInsets.all(20),

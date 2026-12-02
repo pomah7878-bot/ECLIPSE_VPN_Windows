@@ -63,7 +63,7 @@ class _KeysScreenState extends State<KeysScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.eclipseBlack,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Мои ключи')),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppTheme.goldAccent))
@@ -278,7 +278,7 @@ class _KeyDetailScreenState extends State<KeyDetailScreen> {
     final key = widget.accountKey;
     final subUrl = key.subUrl;
     return Scaffold(
-      backgroundColor: AppTheme.eclipseBlack,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: Text(key.displayName)),
       body: ListView(
         padding: const EdgeInsets.all(20),

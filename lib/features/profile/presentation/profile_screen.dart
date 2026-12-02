@@ -119,7 +119,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.eclipseBlack,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Профиль')),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppTheme.goldAccent))

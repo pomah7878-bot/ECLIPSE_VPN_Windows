@@ -25,7 +25,7 @@ class _SiteTestScreenState extends State<SiteTestScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.eclipseBlack,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Проверка сайтов')),
       body: ValueListenableBuilder<List<SiteTestResult>>(
         valueListenable: _service.results,

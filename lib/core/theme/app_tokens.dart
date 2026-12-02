@@ -12,6 +12,11 @@ abstract final class EclipseTokens {
   static const Color goldDeep = Color(0xFFB8802F);
   static const Color onGold = Color(0xFF05070D);
 
+  // Shared accents (mirror Android TV colors.xml / DESIGN_SYSTEM.md)
+  static const Color goldGlow = Color(0x66F5C04A);
+  static const Color ember = Color(0xFFE8A33D);
+  static const Color bgGradientStart = Color(0xFF101A2E);
+
   // Dark surfaces
   static const Color bgDark = Color(0xFF05070D);
   static const Color surfaceDark = Color(0xFF0A1020);

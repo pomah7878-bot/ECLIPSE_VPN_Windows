@@ -91,7 +91,7 @@ class _SplitTunnelScreenState extends State<SplitTunnelScreen> {
   Widget build(BuildContext context) {
     final service = SplitTunnelService();
     return Scaffold(
-      backgroundColor: AppTheme.eclipseBlack,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Раздельный туннель')),
       body: ListView(
         padding: const EdgeInsets.all(20),
