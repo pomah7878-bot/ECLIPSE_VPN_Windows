@@ -1,7 +1,7 @@
 name: eclipse_vpn_windows
 description: ECLIPSE VPN — Windows VPN client
 publish_to: 'none'
-version: 0.9.11+35
+version: 0.9.12+36
 
 environment:
   sdk: '>=3.5.0 <4.0.0'

@@ -295,14 +295,14 @@ class _HomeScreenState extends State<HomeScreen>
                             border: Border.all(color: AppTheme.goldAccent, width: 2),
                             boxShadow: [
                               BoxShadow(
-                                color: AppTheme.goldAccent.withValues(alpha: 0.55),
-                                blurRadius: 14,
-                                spreadRadius: 2,
+                                color: AppTheme.goldAccent.withValues(alpha: 0.22),
+                                blurRadius: 8,
+                                spreadRadius: 0,
                               ),
                               BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.45),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
+                                color: Colors.black.withValues(alpha: 0.25),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
                               ),
                             ],
                           ),
@@ -320,9 +320,9 @@ class _HomeScreenState extends State<HomeScreen>
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.4),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
+                                  color: Colors.black.withValues(alpha: 0.22),
+                                  blurRadius: 3,
+                                  offset: const Offset(0, 1),
                                 ),
                               ],
                             ),

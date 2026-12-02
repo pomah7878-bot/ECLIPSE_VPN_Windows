@@ -165,6 +165,9 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: goldAccent,
           foregroundColor: onGold,
+          surfaceTintColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          overlayColor: goldAccent.withValues(alpha: 0.10),
           elevation: 0,
           padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 24),
           shape: const StadiumBorder(),
@@ -174,6 +177,9 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: textPrimary,
+          surfaceTintColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          overlayColor: goldAccent.withValues(alpha: 0.08),
           side: BorderSide(color: goldAccent, width: 1.5),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
           shape: const StadiumBorder(),
@@ -244,6 +250,11 @@ class AppTheme {
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected) ? goldAccent : cardBorder,
         ),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+        overlayColor: WidgetStateProperty.all(
+          goldAccent.withValues(alpha: 0.08),
+        ),
+        splashRadius: 18,
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: cardDarkSecondary,
