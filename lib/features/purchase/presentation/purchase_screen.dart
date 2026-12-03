@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/api/auth_api.dart';
 import '../../../core/api/shop_api.dart';
+import '../../../core/services/oauth_providers_service.dart';
 import '../../../core/services/oauth_service.dart';
 import '../../../core/services/session_service.dart';
 import '../../../core/theme/app_theme.dart';
@@ -443,22 +444,39 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
                 : const Text('Войти'),
           ),
         ),
-        const SizedBox(height: 20),
-        Center(
-          child: Text('или',
-              style: TextStyle(color: AppTheme.textMuted, fontSize: 13)),
-        ),
-        const SizedBox(height: 12),
-        _SocialButton(
-          icon: Icons.g_mobiledata,
-          label: 'Войти через Google',
-          onPressed: isLoading ? null : () => _oauthLogin(OAuthProvider.google),
-        ),
-        const SizedBox(height: 10),
-        _SocialButton(
-          icon: Icons.account_circle_outlined,
-          label: 'Войти через Яндекс',
-          onPressed: isLoading ? null : () => _oauthLogin(OAuthProvider.yandex),
+        ValueListenableBuilder<Set<String>>(
+          valueListenable: OAuthProvidersService.instance.providers,
+          builder: (context, enabled, _) => Column(
+            children: [
+              if (enabled.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                Center(
+                  child: Text('или',
+                      style: TextStyle(
+                          color: AppTheme.textMuted, fontSize: 13)),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (enabled.contains('google')) ...[
+                _SocialButton(
+                  icon: Icons.g_mobiledata,
+                  label: 'Войти через Google',
+                  onPressed: isLoading
+                      ? null
+                      : () => _oauthLogin(OAuthProvider.google),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (enabled.contains('yandex'))
+                _SocialButton(
+                  icon: Icons.account_circle_outlined,
+                  label: 'Войти через Яндекс',
+                  onPressed: isLoading
+                      ? null
+                      : () => _oauthLogin(OAuthProvider.yandex),
+                ),
+            ],
+          ),
         ),
       ],
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/api/auth_api.dart';
+import '../../../core/services/oauth_providers_service.dart';
 import '../../../core/services/oauth_service.dart';
 import '../../../core/services/session_service.dart';
 import '../../../core/theme/app_theme.dart';
@@ -12,7 +13,7 @@ import 'phone_login_screen.dart';
 
 /// Содержимое экрана входа — по Android-приложению:
 /// логотип затмения, ECLIPSE / Unlimited, подзаголовок,
-/// две золотые пилюли (Google / Яндекс), две контурные (код бота / телефон),
+/// две золотые пилюли соцвхода (только включённые в боте), две контурные (код бота / телефон),
 /// серая подсказка. Нижняя навигация рисуется оболочкой MainScreen.
 class LoginContent extends StatefulWidget {
   final VoidCallback onLoggedIn;
@@ -164,22 +165,33 @@ class _LoginContentState extends State<LoginContent> {
                   style: TextStyle(fontSize: 15, color: AppTheme.textPrimary),
                 ),
                 const SizedBox(height: 32),
-                _PillButton(
-                  label: 'Войти через Google',
-                  gold: true,
-                  onPressed: _isLoading
-                      ? null
-                      : () => _loginWithOAuth(OAuthProvider.google),
+                ValueListenableBuilder<Set<String>>(
+                  valueListenable: OAuthProvidersService.instance.providers,
+                  builder: (context, enabled, _) => Column(
+                    children: [
+                      if (enabled.contains('google')) ...[
+                        _PillButton(
+                          label: 'Войти через Google',
+                          gold: true,
+                          onPressed: _isLoading
+                              ? null
+                              : () => _loginWithOAuth(OAuthProvider.google),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      if (enabled.contains('yandex')) ...[
+                        _PillButton(
+                          label: 'Войти через Яндекс',
+                          gold: true,
+                          onPressed: _isLoading
+                              ? null
+                              : () => _loginWithOAuth(OAuthProvider.yandex),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 14),
-                _PillButton(
-                  label: 'Войти через Яндекс',
-                  gold: true,
-                  onPressed: _isLoading
-                      ? null
-                      : () => _loginWithOAuth(OAuthProvider.yandex),
-                ),
-                const SizedBox(height: 14),
                 _PillButton(
                   label: 'Код из Telegram-бота',
                   gold: false,

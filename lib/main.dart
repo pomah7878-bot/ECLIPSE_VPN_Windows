@@ -14,6 +14,7 @@ import 'core/services/deeplink_service.dart';
 import 'core/services/import_service.dart';
 import 'core/services/kill_switch_service.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/oauth_providers_service.dart';
 import 'core/services/onboarding_service.dart';
 import 'core/services/session_service.dart';
 import 'core/services/settings_service.dart';
@@ -60,6 +61,7 @@ Future<void> main(List<String> args) async {
 
   // Инициализация сервисов до первого кадра
   await ApiClient().init();
+  await OAuthProvidersService.instance.init();
   await SettingsService().init();
   await AdBlockService().init();
   await SplitTunnelService().init();
