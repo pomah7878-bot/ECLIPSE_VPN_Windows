@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'adblock_sync_service.dart';
 
 /// Единые списки рекламы и трекеров: базовый набор одинаков на телефоне, TV и Windows.
 ///
@@ -45,11 +49,27 @@ class AdBlockService {
   String get customText => _prefs?.getString(_keyCustom) ?? '';
   String get importedText => _prefs?.getString(_keyImported) ?? '';
 
+  Future<void> syncAccount() async {
+    final data = await AdBlockSyncService.instance.fetch();
+    if (data == null) return;
+    await setEnabled(data['enabled'] == true);
+    await setCustom(String(data['custom'] ?? ''));
+    await setImported(String(data['imported'] ?? ''));
+  }
+
+  /// Pushes local lists after any edit; offline/expired sessions are ignored.
+  Future<void> pushToAccount() => AdBlockSyncService.instance.push(
+        enabled: enabled,
+        custom: customText,
+        imported: importedText,
+      );
+
   /// Вызывается один раз из main().
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
     _enabled = _prefs?.getBool(_keyEnabled) ?? true;
     _recompute();
+    unawaited(syncAccount());
   }
 
   Future<void> setEnabled(bool value) async {

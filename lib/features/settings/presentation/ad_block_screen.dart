@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -35,6 +37,7 @@ class _AdBlockScreenState extends State<AdBlockScreen> {
     final service = AdBlockService();
     await service.setCustom(_custom.text);
     await service.setImported(_imported.text);
+    unawaited(service.pushToAccount());
     if (!mounted) return;
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
@@ -69,6 +72,7 @@ class _AdBlockScreenState extends State<AdBlockScreen> {
             trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
             onChanged: (value) async {
               await service.setEnabled(value);
+              unawaited(service.pushToAccount());
               if (mounted) setState(() {});
             },
           ),
