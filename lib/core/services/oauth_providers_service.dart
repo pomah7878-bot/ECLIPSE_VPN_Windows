@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,10 +38,12 @@ class OAuthProvidersService {
     final ts = prefs.getInt(_cacheTimeKey) ?? 0;
     if (cached != null &&
         DateTime.now().millisecondsSinceEpoch - ts < _ttl.inMilliseconds) {
+      // Показываем кэш сразу, но всё равно обновляем: выключенный в боте
+      // способ должен исчезнуть при следующем запуске приложения.
       providers.value = cached.map((p) => p.toLowerCase()).toSet();
-      return;
     }
-    await refresh();
+    // Не блокируем запуск приложения ожиданием сети.
+    unawaited(refresh());
   }
 
   Future<void> refresh() async {
