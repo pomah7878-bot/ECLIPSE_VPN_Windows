@@ -20,6 +20,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}" -replace '^v', ''
+          $pubspec = Get-Content pubspec.yaml -Raw
+          $match = [regex]::Match($pubspec, '(?m)^version:\s*(\d+\.\d+\.\d+)')
+          if (-not $match.Success) { throw "Cannot read version from pubspec.yaml" }
+          $app = $match.Groups[1].Value
+          if ($app -ne $tag) { throw "Tag v$tag does not match app version $app — fix the version files before tagging" }
+          Write-Host "Tag and app version match: $app"
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
