@@ -53,8 +53,8 @@ class AdBlockService {
     final data = await AdBlockSyncService.instance.fetch();
     if (data == null) return;
     await setEnabled(data['enabled'] == true);
-    await setCustom(String(data['custom'] ?? ''));
-    await setImported(String(data['imported'] ?? ''));
+    await setCustom((data['custom'] ?? '').toString());
+    await setImported((data['imported'] ?? '').toString());
   }
 
   /// Pushes local lists after any edit; offline/expired sessions are ignored.
