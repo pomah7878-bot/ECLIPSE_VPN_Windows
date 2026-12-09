@@ -12,6 +12,11 @@ import '../../../core/widgets/avatar_editor.dart';
 import '../../keys/presentation/keys_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../support/presentation/support_screen.dart';
+import '../../../core/api/keys_api.dart';
+import '../../devices/presentation/devices_screen.dart';
+import '../../purchase/presentation/purchase_screen.dart';
+import '../domain/subscription_summary.dart';
+import 'widgets/subscription_card.dart';
 
 /// Профиль клиента — как в Android: аккаунт, баланс, ключи, реферал,
 /// промокод, история платежей, настройки и выход.
@@ -25,11 +30,13 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final _auth = AuthApi();
   final _account = AccountApi();
+  final _keys = KeysApi();
   final _promoController = TextEditingController();
 
   AccountSessionResponse? _session;
   ReferralInfo? _referral;
   HistoryInfo? _history;
+  KeyDevicesResponse? _devices;
   bool _loading = true;
   String? _error;
   String? _promoMessage;
@@ -66,12 +73,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
       try {
         history = await _account.getHistory();
       } catch (_) {}
+      // Устройства текущего ключа — только для счётчика в карточке подписки;
+      // без них карточка просто не показывает полосу устройств.
+      KeyDevicesResponse? devices;
+      final currentKey = SubscriptionSummary.currentKey(session.keys, DateTime.now());
+      if (currentKey != null) {
+        try {
+          devices = await _keys.getKeyDevices(currentKey.keyId);
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
         _session = session;
         SessionService.avatarBase64.value = session.avatarBase64;
         _referral = referral;
         _history = history;
+        _devices = devices;
         _loading = false;
       });
     } catch (e) {
@@ -140,6 +157,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       _accountCard(),
                       const SizedBox(height: 14),
+                      SubscriptionCard(
+                        summary: SubscriptionSummary.build(
+                          session: _session!,
+                          devices: _devices,
+                        ),
+                        onRenew: _openPurchase,
+                        onKeys: _openKeys,
+                        onDevices: _openDevices,
+                      ),
+                      const SizedBox(height: 14),
                       _menuCard(),
                       const SizedBox(height: 14),
                       _referralCard(),
@@ -160,6 +187,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
     );
+  }
+
+  Future<void> _openPurchase() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const PurchaseScreen()));
+    if (mounted) _load();
+  }
+
+  Future<void> _openKeys() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const KeysScreen()));
+    if (mounted) _load();
+  }
+
+  Future<void> _openDevices() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const DevicesScreen()));
+    if (mounted) _load();
   }
 
   Widget _accountCard() {

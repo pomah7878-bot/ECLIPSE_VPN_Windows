@@ -316,6 +316,11 @@ class AccountKeyDto {
   final String? serverName;
   final String? subUrl;
   final CdnInfo? cdn;
+  /// Название тарифа и признаки плана — для карточки подписки в профиле.
+  final String? tariffName;
+  final bool isPremium;
+  final bool isAdminGranted;
+  final bool isTrial;
 
   AccountKeyDto({
     required this.keyId,
@@ -327,6 +332,10 @@ class AccountKeyDto {
     this.serverName,
     this.subUrl,
     this.cdn,
+    this.tariffName,
+    this.isPremium = false,
+    this.isAdminGranted = false,
+    this.isTrial = false,
   });
 
   factory AccountKeyDto.fromJson(Map<String, dynamic> json) {
@@ -343,6 +352,10 @@ class AccountKeyDto {
       serverName: json['server_name']?.toString(),
       subUrl: json['sub_url']?.toString(),
       cdn: cdnJson is Map ? CdnInfo.fromJson(Map<String, dynamic>.from(cdnJson)) : null,
+      tariffName: json['tariff_name']?.toString(),
+      isPremium: json['is_premium'] == true,
+      isAdminGranted: json['is_admin_granted'] == true,
+      isTrial: json['is_trial'] == true,
     );
   }
 
