@@ -32,6 +32,12 @@ jobs:
           if ($app -ne $tag) { throw "Tag v$tag does not match app version $app — fix the version files before tagging" }
           Write-Host "Tag and app version match: $app"
 
+      # На windows-latest в Git Bash нет unzip: flutter-action падает при
+      # распаковке SDK ещё до сборки.
+      - name: Install unzip
+        shell: pwsh
+        run: choco install unzip --no-progress -y
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
