@@ -12,6 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # На windows-latest и windows-2022 в Git Bash нет unzip: flutter-action
+      # падает на распаковке SDK (exit 127) до запуска analyze.
+      - name: Install unzip
+        shell: pwsh
+        run: choco install unzip --no-progress -y
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
