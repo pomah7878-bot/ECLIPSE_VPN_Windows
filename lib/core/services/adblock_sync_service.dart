@@ -1,30 +1,24 @@
-import 'package:dio/dio.dart';
-
 import '../api/api_client.dart';
 
 /// Server copy of the user's ad lists. Local SharedPreferences remain the
 /// offline fallback and the source of truth while signed out.
+///
+/// Синхронизация требует входа на сайт: список хранится под аккаунтом
+/// (`site_session`). Поэтому запросы идут через общий [ApiClient] — у него
+/// есть cookie-jar с сессией. Отдельный Dio без cookie получал 401, и списки
+/// молча не синхронизировались.
 class AdBlockSyncService {
   static final AdBlockSyncService instance = AdBlockSyncService._internal();
   AdBlockSyncService._internal();
 
-  static const _path = '/api/public/account/adblock';
+  /// Путь относительно ApiClient: его baseUrl уже содержит `/api`.
+  static const _path = '/public/account/adblock';
 
-  final Dio _dio = Dio(BaseOptions(
-    baseUrl: ApiClient.apiBaseUrl,
-    connectTimeout: const Duration(seconds: 10),
-    receiveTimeout: const Duration(seconds: 15),
-    headers: {
-      'Accept': 'application/json',
-      'Content-Type': 'application/json',
-      'X-Eclipse-App': '1',
-      'X-Eclipse-Platform': 'windows',
-    },
-  ));
+  final _client = ApiClient();
 
   Future<Map<String, dynamic>?> fetch() async {
     try {
-      final res = await _dio.get(_path);
+      final res = await _client.dio.get(_path);
       final data = res.data;
       if (data is Map<String, dynamic> && data['ok'] == true) return data;
     } catch (_) {}
@@ -33,7 +27,7 @@ class AdBlockSyncService {
 
   Future<bool> push({required bool enabled, required String custom, required String imported}) async {
     try {
-      final res = await _dio.post(_path, data: {
+      final res = await _client.dio.post(_path, data: {
         'enabled': enabled,
         'custom': custom,
         'imported': imported,
