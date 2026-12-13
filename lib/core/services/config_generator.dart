@@ -8,6 +8,10 @@ enum RoutingMode {
   /// Российские ресурсы напрямую, остальное через VPN.
   smart,
 
+  /// Идеальный для РФ: российское, CDN и игры напрямую, заблокированное через VPN,
+  /// реклама и трекеры блокируются. Профиль ECLIPSE по умолчанию для России.
+  ruIdeal,
+
   /// Российские ресурсы через VPN, остальное напрямую.
   ruThroughVpn,
 }
@@ -21,6 +25,8 @@ extension RoutingModeX on RoutingMode {
         return 'Как у всех';
       case RoutingMode.smart:
         return 'Умный';
+      case RoutingMode.ruIdeal:
+        return 'Идеальный для РФ';
       case RoutingMode.ruThroughVpn:
         return 'Белые списки';
     }
@@ -32,6 +38,8 @@ extension RoutingModeX on RoutingMode {
         return 'Весь трафик через VPN';
       case RoutingMode.smart:
         return 'Российские сайты напрямую, остальной трафик через VPN';
+      case RoutingMode.ruIdeal:
+        return 'Российское, CDN и игры напрямую; заблокированное через VPN; реклама и трекеры блокируются';
       case RoutingMode.ruThroughVpn:
         return 'Для сетей с белыми списками: российские сервисы через VPN, остальное напрямую';
     }
@@ -72,7 +80,7 @@ class ConfigGenerator {
     final useRuleSets = mode != RoutingMode.global;
 
     final dnsRules = <Map<String, dynamic>>[];
-    if (mode == RoutingMode.smart) {
+    if (mode == RoutingMode.smart || mode == RoutingMode.ruIdeal) {
       dnsRules.add({'rule_set': 'geosite-ru', 'server': 'dns_local'});
     }
 
@@ -99,7 +107,15 @@ class ConfigGenerator {
       });
     }
 
-    if (mode == RoutingMode.smart) {
+    if (mode == RoutingMode.ruIdeal) {
+      // Реклама и трекеры отбрасываются до выбора proxy/direct.
+      routeRules.add({
+        'rule_set': ['geosite-ads'],
+        'action': 'reject',
+      });
+    }
+
+    if (mode == RoutingMode.smart || mode == RoutingMode.ruIdeal) {
       routeRules.add({
         'rule_set': ['geoip-ru', 'geosite-ru'],
         'action': 'route',
@@ -169,6 +185,13 @@ class ConfigGenerator {
               'url':
                   'https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ru.srs',
             },
+            if (mode == RoutingMode.ruIdeal)
+              {
+                'type': 'remote',
+                'tag': 'geosite-ads',
+                'url':
+                    'https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ads-all.srs',
+              },
           ],
         if (useRuleSets) 'default_http_client': 'rs_client',
         'auto_detect_interface': true,
