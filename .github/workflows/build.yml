@@ -10,7 +10,8 @@ permissions:
   contents: write
 
 env:
-  SING_BOX_VERSION: "1.14.4"
+  # 1.15.0-beta.1: REALITY должен отправлять X25519MLKEM768 (нужен Xray 26.9.8+).
+  SING_BOX_VERSION: "1.15.0-beta.1"
   WINTUN_VERSION: "0.14.1"
 
 jobs:

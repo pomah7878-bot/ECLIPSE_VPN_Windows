@@ -53,7 +53,7 @@ extension RoutingModeX on RoutingMode {
   }
 }
 
-/// Генератор конфигурации sing-box 1.11+ (проверено на 1.14.x).
+/// Генератор конфигурации sing-box 1.11+ (проверено на 1.15.0-beta.1).
 ///
 /// Особенности формата:
 /// - DNS-серверы: {"type": "udp", "server": ..., "detour": ...}
@@ -62,6 +62,8 @@ extension RoutingModeX on RoutingMode {
 /// - Обязателен route.default_domain_resolver
 /// - Rule-set'ы geoip-ru/geosite-ru подгружаются удалённо (.srs),
 ///   локальные geoip.db/geosite.db НЕ нужны
+/// - Для REALITY на Xray 26.9.8+ нужен sing-box 1.15.0-beta.1+:
+///   1.14.x принудительно убирает X25519MLKEM768 из ClientHello.
 class ConfigGenerator {
   static const String tunInterfaceName = 'EclipseVPN';
 

@@ -28,7 +28,7 @@ ECLIPSE_VPN Bot (eclipse.unlimited.bot.nu)
 ```
 Flutter App (Windows)
     ↓ Process API
-sing-box.exe 1.14.x (TUN через wintun.dll)
+sing-box.exe 1.15.0-beta.1 (TUN через wintun.dll)
 ```
 
 ## Быстрый старт
@@ -88,7 +88,7 @@ lib/
 
 ## Ключевые зависимости
 
-- **sing-box 1.14.x** — VPN-ядро (конфиг нового формата, rule-set'ы подгружаются удалённо, локальные geoip.db/geosite.db не нужны)
+- **sing-box 1.15.0-beta.1** — VPN-ядро (конфиг нового формата, rule-set'ы подгружаются удалённо, локальные geoip.db/geosite.db не нужны; версия нужна для X25519MLKEM768 в REALITY на Xray 26.9.8+)
 - **wintun 0.14.1** — драйвер TUN-адаптера
 - **dio + cookie_jar** — HTTP с сохранением сессии между запусками
 - **window_manager / tray_manager / launch_at_startup** — окно, трей, автозапуск

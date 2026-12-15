@@ -5,14 +5,14 @@
 - Windows 10/11 (64-bit)
 - Visual Studio 2022 или Build Tools с workload «Разработка классических приложений на C++»
 - Flutter SDK 3.24+ (stable)
-- sing-box 1.14.x (скачивается отдельно, см. ниже)
+- sing-box 1.15.0-beta.1 (скачивается отдельно, см. ниже)
 - wintun 0.14.1
 
 ## 1. Подготовка sing-box и wintun
 
 ```powershell
 # PowerShell
-Invoke-WebRequest -Uri "https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-windows-amd64.zip" -OutFile "sing-box.zip"
+Invoke-WebRequest -Uri "https://github.com/SagerNet/sing-box/releases/download/v1.15.0-beta.1/sing-box-1.15.0-beta.1-windows-amd64.zip" -OutFile "sing-box.zip"
 Expand-Archive -Path "sing-box.zip" -DestinationPath "."
 
 Invoke-WebRequest -Uri "https://www.wintun.net/builds/wintun-0.14.1.zip" -OutFile "wintun.zip"
@@ -68,7 +68,7 @@ build/windows/x64/runner/Release/eclipse_vpn_windows.exe
 
 `.github/workflows/build.yml`:
 1. Flutter stable → `pub get` → `analyze --fatal-infos` → `test`
-2. Скачивает sing-box 1.14.4 и wintun 0.14.1 (amd64)
+2. Скачивает sing-box 1.15.0-beta.1 и wintun 0.14.1 (amd64)
 3. `flutter build windows --release`
 4. Собирает установщик Inno Setup
 5. При пуше тега `v*` — публикует `.exe` в Releases
@@ -97,3 +97,11 @@ build/windows/x64/runner/Release/eclipse_vpn_windows.exe
 3. **Антивирус блокирует** — добавьте папку приложения в исключения
 4. **VPN не подключается** — откройте «Показать логи» на главном экране,
    приложите их к обращению в поддержку (вкладка «Поддержка»)
+
+## REALITY и X25519MLKEM768
+
+Начиная с Xray 26.9.8 серверы REALITY требуют от клиента key share
+`X25519MLKEM768`. Официальный sing-box 1.14.x принудительно вырезает этот
+механизм из REALITY-рукопожатия, из-за чего подключение падает с
+`reality verification failed`. В Windows-клиенте с версии 0.9.27 используется
+sing-box 1.15.0-beta.1, где это ограничение снято.
