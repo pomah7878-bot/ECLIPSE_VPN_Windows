@@ -56,7 +56,7 @@ class AppTheme {
       cardDarkSecondary = EclipseTokens.surfaceDark;
       cardBorder = EclipseTokens.borderDark;
       goldAccent = EclipseTokens.gold;
-      goldLight = EclipseTokens.goldDeep;
+      goldLight = EclipseTokens.goldLight;
       goldDark = EclipseTokens.goldDeep;
       textPrimary = EclipseTokens.textPrimaryDark;
       textSecondary = EclipseTokens.textSecondaryDark;
@@ -135,6 +135,7 @@ class AppTheme {
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      fontFamily: 'Segoe UI',
       scaffoldBackgroundColor: eclipseBlack,
       colorScheme: colorScheme,
       textTheme: _typeScale,

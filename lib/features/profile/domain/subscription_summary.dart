@@ -11,24 +11,34 @@ class SubscriptionSummary {
   /// Пилл статуса: «Активна», «Истекает», «Истекла», «Без подписки».
   final String statusLabel;
   final SubscriptionLevel level;
+
   /// Название тарифа.
   final String tariff;
+
   /// Второй бейдж: Premium / выдана администратором / пробный. null — нет.
   final String? planBadge;
+
   /// Крупная строка: «12 дней», «Меньше суток», «Срок истёк», «Нет подписки».
   final String bigText;
+
   /// Строка под крупной: дата окончания или подсказка.
   final String? subText;
+
   /// «12,4 из 100 ГБ», «3,2 ГБ · Безлимит» или «Безлимит».
   final String? trafficText;
+
   /// 0..100; null — безлимит или нет данных.
   final double? trafficPercent;
+
   /// «2 из 3»; null — лимит неизвестен.
   final String? devicesText;
+
   /// 0..100; null — нет данных.
   final double? devicesPercent;
+
   /// Предупреждение под полосами.
   final String? warningText;
+
   /// Подпись главной кнопки.
   final String? ctaText;
 
@@ -61,7 +71,8 @@ class SubscriptionSummary {
         statusLabel: 'Без подписки',
         tariff: '',
         bigText: 'Нет подписки',
-        warningText: 'Подписка ещё не оформлена — выберите тариф и подключитесь за минуту.',
+        warningText:
+            'Подписка ещё не оформлена — выберите тариф и подключитесь за минуту.',
         ctaText: 'Оформить подписку',
       );
     }
@@ -114,10 +125,13 @@ class SubscriptionSummary {
     if (keys.isEmpty) return null;
     AccountKeyDto? best;
     for (final key in keys) {
-      final alive = key.isActive && (key.expiresAt == null || key.expiresAt!.isAfter(now));
+      final alive = key.isActive &&
+          (key.expiresAt == null || key.expiresAt!.isAfter(now));
       if (!alive) continue;
       if (best == null ||
-          (key.expiresAt != null && (best.expiresAt == null || key.expiresAt!.isAfter(best.expiresAt!)))) {
+          (key.expiresAt != null &&
+              (best.expiresAt == null ||
+                  key.expiresAt!.isAfter(best.expiresAt!)))) {
         best = key;
       }
     }
@@ -127,7 +141,9 @@ class SubscriptionSummary {
   static String _tariff(AccountKeyDto key) {
     final name = key.tariffName;
     if (name != null && name.trim().isNotEmpty) return name.trim();
-    return key.displayName.trim().isEmpty ? 'Тариф ECLIPSE' : key.displayName.trim();
+    return key.displayName.trim().isEmpty
+        ? 'Тариф ECLIPSE'
+        : key.displayName.trim();
   }
 
   static String? _badge(AccountKeyDto key) {

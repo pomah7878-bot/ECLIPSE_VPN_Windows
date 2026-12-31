@@ -95,6 +95,79 @@ class VpnService {
             : DateTime.now().difference(_connectedAt!),
       );
 
+  /// Предпочитает выбранный вручную сервер, но сохраняет прежнее поведение
+  /// (первый сервер подписки), если выбор не задан или не найден.
+  static SubscriptionServer pickServer(
+    List<SubscriptionServer> servers,
+    String? selectedName,
+  ) {
+    if (selectedName != null && selectedName.isNotEmpty) {
+      for (final server in servers) {
+        if (server.name == selectedName) return server;
+      }
+    }
+    return servers.first;
+  }
+
+  SubscriptionServer _preferSelected(List<SubscriptionServer> servers) {
+    return pickServer(servers, SettingsService().selectedServerName);
+  }
+
+  /// Имена реальных серверов текущего источника: импорт, подписка ключа
+  /// или fallback через inbounds API. Используется только для выбора в UI.
+  Future<List<String>> availableServerNames() async {
+    final names = <String>[];
+    try {
+      final importedBody = ImportService().body;
+      final importedUrl = ImportService().url;
+      if (importedBody != null && importedBody.isNotEmpty) {
+        names.addAll(SubscriptionService.parseBody(importedBody)
+            .map((s) => s.name)
+            .where((n) => n.trim().isNotEmpty));
+      } else if (importedUrl != null && importedUrl.isNotEmpty) {
+        if (importedUrl.startsWith('http://') ||
+            importedUrl.startsWith('https://')) {
+          names.addAll((await SubscriptionService().fetch(importedUrl))
+              .map((s) => s.name)
+              .where((n) => n.trim().isNotEmpty));
+        }
+      } else {
+        final session = await AuthApi().getSession();
+        if (session == null || !session.loggedIn || session.keys.isEmpty) {
+          return const [];
+        }
+        final key = session.keys.firstWhere(
+          (k) => k.isActive,
+          orElse: () => session.keys.first,
+        );
+        final subUrl = key.subUrl;
+        if (subUrl != null && subUrl.isNotEmpty) {
+          try {
+            names.addAll((await SubscriptionService().fetch(subUrl))
+                .map((s) => s.name)
+                .where((n) => n.trim().isNotEmpty));
+          } catch (_) {
+            // Ниже — fallback через inbounds API, как при подключении.
+          }
+        }
+        if (names.isEmpty) {
+          final inbounds = await KeysApi().getKeyInbounds(key.keyId);
+          names.addAll(inbounds
+              .map((i) => i.remark ?? '')
+              .where((n) => n.trim().isNotEmpty));
+        }
+      }
+    } catch (_) {
+      return const [];
+    }
+    final unique = <String>[];
+    for (final name in names) {
+      final trimmed = name.trim();
+      if (trimmed.isNotEmpty && !unique.contains(trimmed)) unique.add(trimmed);
+    }
+    return unique;
+  }
+
   // ==================== ПОДКЛЮЧЕНИЕ ====================
 
   Future<bool> connect() async {
@@ -125,18 +198,22 @@ class VpnService {
           _setState(VpnState.error, 'В подписке с телефона нет серверов');
           return false;
         }
-        link = servers.first.link;
-        if (servers.first.name.isNotEmpty) _server = servers.first.name;
-        _log('Импорт с телефона: серверов ${servers.length}, выбран «$_server»');
+        final picked = _preferSelected(servers);
+        link = picked.link;
+        if (picked.name.isNotEmpty) _server = picked.name;
+        _log(
+            'Импорт с телефона: серверов ${servers.length}, выбран «$_server»');
       } else if (importedUrl != null && importedUrl.isNotEmpty) {
         _setState(VpnState.connecting, 'Получение сервера...');
         _server = 'Импортированная подписка';
-        if (importedUrl.startsWith('http://') || importedUrl.startsWith('https://')) {
+        if (importedUrl.startsWith('http://') ||
+            importedUrl.startsWith('https://')) {
           try {
             final servers = await SubscriptionService().fetch(importedUrl);
             if (servers.isNotEmpty) {
-              link = servers.first.link;
-              if (servers.first.name.isNotEmpty) _server = servers.first.name;
+              final picked = _preferSelected(servers);
+              link = picked.link;
+              if (picked.name.isNotEmpty) _server = picked.name;
               _log('Импорт: серверов ${servers.length}, выбран «$_server»');
             }
           } catch (e) {
@@ -145,7 +222,8 @@ class VpnService {
             return false;
           }
           if (link.isEmpty) {
-            _setState(VpnState.error, 'В импортированной подписке нет серверов');
+            _setState(
+                VpnState.error, 'В импортированной подписке нет серверов');
             return false;
           }
         } else {
@@ -173,8 +251,9 @@ class VpnService {
           try {
             final servers = await SubscriptionService().fetch(subUrl);
             if (servers.isNotEmpty) {
-              link = servers.first.link;
-              if (servers.first.name.isNotEmpty) _server = servers.first.name;
+              final picked = _preferSelected(servers);
+              link = picked.link;
+              if (picked.name.isNotEmpty) _server = picked.name;
               _log('Подписка: серверов ${servers.length}, выбран «$_server»');
             }
           } catch (e) {
@@ -185,7 +264,13 @@ class VpnService {
         if (link.isEmpty) {
           final inbounds = await KeysApi().getKeyInbounds(key.keyId);
           if (inbounds.isNotEmpty) {
-            final inbound = inbounds.first;
+            final selected = SettingsService().selectedServerName;
+            final inbound = (selected != null && selected.isNotEmpty)
+                ? inbounds.firstWhere(
+                    (i) => i.remark == selected,
+                    orElse: () => inbounds.first,
+                  )
+                : inbounds.first;
             link = inbound.link ?? inbound.config ?? '';
             _server = inbound.remark ?? _server;
           }
@@ -202,7 +287,9 @@ class VpnService {
       _setState(VpnState.connecting, 'Создание конфига...');
       final mode = SettingsService().routingMode;
       final split = SplitTunnelService();
-      final splitExclude = split.mode == SplitTunnelMode.exclude ? split.processes : const <String>[];
+      final splitExclude = split.mode == SplitTunnelMode.exclude
+          ? split.processes
+          : const <String>[];
       final config = ConfigGenerator.generate(
         link: link,
         mode: mode,
@@ -236,8 +323,7 @@ class VpnService {
       }
 
       // 5. Валидация конфига до запуска
-      final check = await Process.run(
-          exePath, ['check', '-c', configPath],
+      final check = await Process.run(exePath, ['check', '-c', configPath],
           workingDirectory: p.dirname(exePath));
       if (check.exitCode != 0) {
         final err = '${check.stdout}${check.stderr}'.trim();
@@ -342,7 +428,8 @@ class VpnService {
       _process = null;
       _stopStats();
       _log('sing-box неожиданно завершился, код $code');
-      _setState(VpnState.error, 'VPN-ядро остановилось (код $code). Переподключитесь.');
+      _setState(VpnState.error,
+          'VPN-ядро остановилось (код $code). Переподключитесь.');
     });
   }
 
@@ -368,10 +455,12 @@ class VpnService {
       final own = findSingBoxExe();
       if (own == null) return;
       final path = own.replaceAll("'", "''");
-      final cmd = "Get-CimInstance Win32_Process -Filter \"Name='sing-box.exe'\" | "
+      final cmd =
+          "Get-CimInstance Win32_Process -Filter \"Name='sing-box.exe'\" | "
           "Where-Object { \$_.ExecutablePath -eq '$path' } | "
           "ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }";
-      final r = await Process.run('powershell', ['-NoProfile', '-Command', cmd]);
+      final r =
+          await Process.run('powershell', ['-NoProfile', '-Command', cmd]);
       if (r.exitCode == 0) _log('Осиротевший sing-box остановлен');
     } catch (_) {}
   }
@@ -408,7 +497,8 @@ class VpnService {
     _downMbps = 0;
     _upMbps = 0;
 
-    _statsTimer = Timer.periodic(const Duration(seconds: 2), (_) => _pollStats());
+    _statsTimer =
+        Timer.periodic(const Duration(seconds: 2), (_) => _pollStats());
     _pingTimer = Timer.periodic(const Duration(seconds: 5), (_) => _pollPing());
     _pollStats();
     _pollPing();
@@ -465,8 +555,8 @@ class VpnService {
   Future<void> _pollPing() async {
     if (!isConnected) return;
     try {
-      final result = await Process.run(
-          'ping', ['-n', '1', '-w', '2000', '1.1.1.1']);
+      final result =
+          await Process.run('ping', ['-n', '1', '-w', '2000', '1.1.1.1']);
       final out = '${result.stdout}';
       final m = RegExp(r'(?:time|время)[=<](\d+)', caseSensitive: false)
           .firstMatch(out);
@@ -504,8 +594,7 @@ class VpnService {
     // 3. Текущая директория (разработка: flutter run)
     final local = p.join(Directory.current.path, 'sing-box.exe');
     if (File(local).existsSync()) return local;
-    final localSub =
-        p.join(Directory.current.path, 'sing-box', 'sing-box.exe');
+    final localSub = p.join(Directory.current.path, 'sing-box', 'sing-box.exe');
     if (File(localSub).existsSync()) return localSub;
     return null;
   }
@@ -536,8 +625,7 @@ class VpnService {
   }
 
   void _log(String msg) {
-    final line =
-        '${DateTime.now().toIso8601String().substring(11, 19)} $msg';
+    final line = '${DateTime.now().toIso8601String().substring(11, 19)} $msg';
     _logLines.add(line);
     if (_logLines.length > _maxLogLines) {
       _logLines.removeRange(0, _logLines.length - _maxLogLines);

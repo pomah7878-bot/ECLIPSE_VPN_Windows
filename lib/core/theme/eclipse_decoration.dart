@@ -37,10 +37,19 @@ abstract final class EclipseDecoration {
       border: Border.all(color: line),
       boxShadow: [
         BoxShadow(
-          color: AppTheme.isDark ? const Color(0x2E000000) : const Color(0x0A12151C),
-          blurRadius: 8,
-          offset: const Offset(0, 2),
+          color: AppTheme.isDark
+              ? const Color(0x73000000)
+              : const Color(0x1212151C),
+          blurRadius: 22,
+          offset: const Offset(0, 10),
         ),
+        if (AppTheme.isDark)
+          BoxShadow(
+            color: AppTheme.goldAccent.withValues(alpha: 0.035),
+            blurRadius: 32,
+            spreadRadius: -8,
+            offset: const Offset(0, 4),
+          ),
       ],
     );
   }

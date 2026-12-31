@@ -47,9 +47,9 @@ Future<void> main(List<String> args) async {
 
   await windowManager.ensureInitialized();
   const windowOptions = WindowOptions(
-    size: Size(420, 800),
-    minimumSize: Size(380, 720),
-    maximumSize: Size(520, 940),
+    size: Size(520, 860),
+    minimumSize: Size(420, 720),
+    maximumSize: Size(1100, 1000),
     center: true,
     skipTaskbar: false,
     titleBarStyle: TitleBarStyle.normal,

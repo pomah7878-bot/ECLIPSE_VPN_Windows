@@ -7,24 +7,24 @@ import 'package:flutter/material.dart';
 /// Меняя цвет здесь, меняйте и там.
 abstract final class EclipseTokens {
   // Brand
-  static const Color gold = Color(0xFFF5C04A);
-  static const Color goldLight = Color(0xFFFFD36B);
-  static const Color goldDeep = Color(0xFFB8802F);
+  static const Color gold = Color(0xFFD8B45A);
+  static const Color goldLight = Color(0xFFF3DC9A);
+  static const Color goldDeep = Color(0xFF9E7B37);
   static const Color onGold = Color(0xFF05070D);
 
   // Shared accents (mirror Android TV colors.xml / DESIGN_SYSTEM.md)
-  static const Color goldGlow = Color(0x66F5C04A);
-  static const Color ember = Color(0xFFE8A33D);
-  static const Color bgGradientStart = Color(0xFF101A2E);
+  static const Color goldGlow = Color(0x66D8B45A);
+  static const Color ember = Color(0xFFC79A45);
+  static const Color bgGradientStart = Color(0xFF101521);
 
   // Dark surfaces
   static const Color bgDark = Color(0xFF05070D);
-  static const Color surfaceDark = Color(0xFF0A1020);
-  static const Color surfaceElevatedDark = Color(0xFF0D1426);
-  static const Color borderDark = Color(0xFF2A3245);
-  static const Color textPrimaryDark = Color(0xFFF5F7FA);
-  static const Color textSecondaryDark = Color(0xFFA8B2C4);
-  static const Color textMutedDark = Color(0xFF707B91);
+  static const Color surfaceDark = Color(0xFF0B111C);
+  static const Color surfaceElevatedDark = Color(0xFF111827);
+  static const Color borderDark = Color(0xFF252E40);
+  static const Color textPrimaryDark = Color(0xFFF7F5EF);
+  static const Color textSecondaryDark = Color(0xFFA9B3C5);
+  static const Color textMutedDark = Color(0xFF6F7A8E);
 
   // Light surfaces
   static const Color bgLight = Color(0xFFF4F5F9);
@@ -36,7 +36,7 @@ abstract final class EclipseTokens {
   static const Color textMutedLight = Color(0xFF7A8291);
 
   // Semantics (shared)
-  static const Color success = Color(0xFF22C55E);
+  static const Color success = Color(0xFF2ED47A);
   static const Color danger = Color(0xFFE0705A);
 
   // Radii
