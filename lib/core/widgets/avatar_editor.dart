@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 
 import '../api/auth_api.dart';
+import '../motion/app_motion.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 
@@ -16,7 +17,7 @@ class AvatarEditor {
   const AvatarEditor._();
 
   static Future<bool> show(BuildContext context) async =>
-      await showDialog<bool>(
+      await showEclipseDialog<bool>(
         context: context,
         builder: (_) => const _AvatarEditorDialog(),
       ) ??
@@ -66,15 +67,16 @@ class _AvatarEditorDialogState extends State<_AvatarEditorDialog> {
     if (_bytes == null || _saving) return;
     setState(() => _saving = true);
     try {
-      final boundary =
-          _boundary.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      final boundary = _boundary.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
       if (boundary == null) throw StateError('Нет превью аватара');
       final image = await boundary.toImage(pixelRatio: 2.0);
       final data = await image.toByteData(format: ImageByteFormat.png);
       image.dispose();
       if (data == null) throw StateError('Не удалось подготовить изображение');
 
-      final session = await _auth.setAvatar(base64Encode(data.buffer.asUint8List()));
+      final session =
+          await _auth.setAvatar(base64Encode(data.buffer.asUint8List()));
       if (session != null) {
         SessionService.avatarBase64.value = session.avatarBase64;
       }
@@ -127,7 +129,8 @@ class _AvatarEditorDialogState extends State<_AvatarEditorDialog> {
                       width: 180,
                       height: 180,
                       child: DecoratedBox(
-                        decoration: BoxDecoration(color: AppTheme.cardDarkSecondary),
+                        decoration:
+                            BoxDecoration(color: AppTheme.cardDarkSecondary),
                         child: _bytes == null
                             ? Icon(Icons.add_a_photo,
                                 color: AppTheme.goldAccent, size: 42)
@@ -185,25 +188,29 @@ class _AvatarEditorDialogState extends State<_AvatarEditorDialog> {
                 children: [
                   IconButton(
                     tooltip: 'Влево',
-                    onPressed: () => setState(() => _offset += const Offset(10, 0)),
+                    onPressed: () =>
+                        setState(() => _offset += const Offset(10, 0)),
                     icon: const Icon(Icons.arrow_back),
                     color: AppTheme.textSecondary,
                   ),
                   IconButton(
                     tooltip: 'Вправо',
-                    onPressed: () => setState(() => _offset -= const Offset(10, 0)),
+                    onPressed: () =>
+                        setState(() => _offset -= const Offset(10, 0)),
                     icon: const Icon(Icons.arrow_forward),
                     color: AppTheme.textSecondary,
                   ),
                   IconButton(
                     tooltip: 'Вверх',
-                    onPressed: () => setState(() => _offset += const Offset(0, 10)),
+                    onPressed: () =>
+                        setState(() => _offset += const Offset(0, 10)),
                     icon: const Icon(Icons.arrow_upward),
                     color: AppTheme.textSecondary,
                   ),
                   IconButton(
                     tooltip: 'Вниз',
-                    onPressed: () => setState(() => _offset -= const Offset(0, 10)),
+                    onPressed: () =>
+                        setState(() => _offset -= const Offset(0, 10)),
                     icon: const Icon(Icons.arrow_downward),
                     color: AppTheme.textSecondary,
                   ),

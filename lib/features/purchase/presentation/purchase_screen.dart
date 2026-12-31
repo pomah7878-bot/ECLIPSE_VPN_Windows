@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/api/auth_api.dart';
 import '../../../core/api/shop_api.dart';
+import '../../../core/motion/app_motion.dart';
 import '../../../core/services/oauth_providers_service.dart';
 import '../../../core/services/oauth_service.dart';
 import '../../../core/services/session_service.dart';
@@ -300,7 +301,8 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
             _polling = false;
             setState(() {
               _state = _PurchaseState.paymentFailed;
-              _errorMessage = isRenew ? 'Продление не прошло' : 'Платёж не прошёл';
+              _errorMessage =
+                  isRenew ? 'Продление не прошло' : 'Платёж не прошёл';
             });
             return false;
           default:
@@ -358,7 +360,25 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: SingleChildScrollView(child: _buildContent()),
+          child: AnimatedSwitcher(
+            duration: EclipseMotion.standard,
+            switchInCurve: EclipseMotion.entrance,
+            switchOutCurve: EclipseMotion.exit,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.025),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: KeyedSubtree(
+              key: ValueKey(_state),
+              child: SingleChildScrollView(child: _buildContent()),
+            ),
+          ),
         ),
       ),
     );
@@ -452,8 +472,8 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
                 const SizedBox(height: 20),
                 Center(
                   child: Text('или',
-                      style: TextStyle(
-                          color: AppTheme.textMuted, fontSize: 13)),
+                      style:
+                          TextStyle(color: AppTheme.textMuted, fontSize: 13)),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -537,8 +557,7 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(_errorMessage!,
-                  style:
-                      TextStyle(color: AppTheme.errorRed, fontSize: 13)),
+                  style: TextStyle(color: AppTheme.errorRed, fontSize: 13)),
             ),
           const SizedBox(height: 20),
         ],
@@ -563,8 +582,7 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
         Center(
           child: TextButton(
             onPressed: _logout,
-            child: Text('Выйти',
-                style: TextStyle(color: AppTheme.textMuted)),
+            child: Text('Выйти', style: TextStyle(color: AppTheme.textMuted)),
           ),
         ),
       ],
@@ -600,7 +618,7 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
           child: ElevatedButton(
             onPressed: _openPaymentPage,
             child: const Text('Открыть страницу оплаты'),
-        ),
+          ),
         ),
         const SizedBox(height: 24),
         Row(
@@ -625,8 +643,7 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
             _polling = false;
             _loadTariffs();
           },
-          child: Text('Отмена',
-              style: TextStyle(color: AppTheme.textMuted)),
+          child: Text('Отмена', style: TextStyle(color: AppTheme.textMuted)),
         ),
       ],
     );
@@ -752,8 +769,7 @@ class _KeyCard extends StatelessWidget {
           if (vpnKey.serverName != null)
             Text(
               vpnKey.serverName!,
-              style: TextStyle(
-                  fontSize: 13, color: AppTheme.textSecondary),
+              style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
             ),
           const SizedBox(height: 8),
           Row(
@@ -773,8 +789,7 @@ class _KeyCard extends StatelessWidget {
                 Text(
                   '${vpnKey.trafficUsedGb.toStringAsFixed(1)} / '
                   '${vpnKey.trafficLimitGb!.toStringAsFixed(0)} GB',
-                  style:
-                      TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                  style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
                 ),
             ],
           ),
@@ -789,8 +804,8 @@ class _KeyCard extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14)),
               ),
-              child:
-                  Text('Продлить', style: TextStyle(color: AppTheme.goldAccent)),
+              child: Text('Продлить',
+                  style: TextStyle(color: AppTheme.goldAccent)),
             ),
           ),
         ],
@@ -880,8 +895,7 @@ class _TariffCard extends StatelessWidget {
                 Text(
                   '${tariff.durationDays} дн.'
                   '${tariff.trafficLimitGb != null ? ' · ${tariff.trafficLimitGb!.toStringAsFixed(0)} GB' : ''}',
-                  style: TextStyle(
-                      fontSize: 13, color: AppTheme.textSecondary),
+                  style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
                 ),
               ],
             ),

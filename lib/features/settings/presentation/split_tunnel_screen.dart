@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../../core/services/split_tunnel_service.dart';
+import '../../../core/motion/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 
 /// Раздельный туннель: выбранные процессы ходят напрямую, мимо VPN.
@@ -44,14 +45,15 @@ class _SplitTunnelScreenState extends State<SplitTunnelScreen> {
       // tasklist недоступен — останется ручной ввод
     }
     if (!mounted) return;
-    final chosen = await showDialog<String>(
+    final chosen = await showEclipseDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
         backgroundColor: AppTheme.cardDark,
         title: const Text('Запущенные приложения'),
         children: [
           if (names.isEmpty)
-            const Padding(padding: EdgeInsets.all(16), child: Text('Список недоступен'))
+            const Padding(
+                padding: EdgeInsets.all(16), child: Text('Список недоступен'))
           else
             SizedBox(
               width: 360,

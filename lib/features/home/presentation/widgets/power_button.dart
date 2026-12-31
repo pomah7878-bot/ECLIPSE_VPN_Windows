@@ -2,6 +2,7 @@ import 'dart:math' show cos, pi, sin;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/motion/app_motion.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_tokens.dart';
 
@@ -10,12 +11,17 @@ import '../../../../core/theme/app_tokens.dart';
 ///   золотая иконка питания и белая надпись «ПОДКЛЮЧИТЬ»
 /// - подключено: яркое свечение, зелёный щит с галочкой,
 ///   золотая надпись «ПОДКЛЮЧЕНО» и белый таймер сессии
+///
+/// Свечение и насыщенность кольца плавно интерполируются между состояниями,
+/// иконка/подпись меняются через fade+scale, а сама кнопка мягко реагирует
+/// на наведение и нажатие.
 class PowerButton extends StatelessWidget {
   final bool isConnected;
   final bool isConnecting;
   final VoidCallback onTap;
   final AnimationController pulseController;
   final Duration uptime;
+  final double size;
 
   const PowerButton({
     super.key,
@@ -24,6 +30,7 @@ class PowerButton extends StatelessWidget {
     required this.onTap,
     required this.pulseController,
     this.uptime = Duration.zero,
+    this.size = 300,
   });
 
   String get _uptimeText {
@@ -35,71 +42,118 @@ class PowerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    final activation = isConnected ? 1.0 : (isConnecting ? 0.55 : 0.0);
+    final statusKey = isConnecting
+        ? 'connecting'
+        : (isConnected ? 'connected' : 'disconnected');
+    final label = isConnecting
+        ? 'ПОДКЛЮЧЕНИЕ...'
+        : (isConnected ? 'ПОДКЛЮЧЕНО' : 'ПОДКЛЮЧИТЬ');
+
+    return EclipsePressable(
       onTap: isConnecting ? null : onTap,
+      hoverScale: 1.02,
+      pressedScale: 0.97,
       child: SizedBox(
-        width: 300,
-        height: 300,
-        child: AnimatedBuilder(
-          animation: pulseController,
-          builder: (context, child) {
-            return CustomPaint(
-              painter: _PowerButtonPainter(
-                isConnected: isConnected,
-                isConnecting: isConnecting,
-                pulseValue:
-                    pulseController.isAnimating ? pulseController.value : 0,
-              ),
+        width: size,
+        height: size,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: activation),
+          duration: EclipseMotion.emphasized,
+          curve: EclipseMotion.standardCurve,
+          builder: (context, animatedActivation, _) {
+            return AnimatedBuilder(
+              animation: pulseController,
+              builder: (context, child) {
+                return CustomPaint(
+                  painter: _PowerButtonPainter(
+                    activation: animatedActivation,
+                    pulseValue:
+                        pulseController.isAnimating ? pulseController.value : 0,
+                  ),
+                  child: child,
+                );
+              },
               child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (isConnecting)
-                      SizedBox(
-                        width: 52,
-                        height: 52,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 3,
-                          color: AppTheme.goldAccent,
+                    AnimatedSwitcher(
+                      duration: EclipseMotion.standard,
+                      switchInCurve: EclipseMotion.entrance,
+                      switchOutCurve: EclipseMotion.exit,
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: 0.7, end: 1)
+                              .animate(animation),
+                          child: child,
                         ),
-                      )
-                    else if (isConnected)
-                      const Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Icon(Icons.shield, color: EclipseTokens.success, size: 56),
-                          Icon(Icons.check, color: AppTheme.onGold, size: 30),
-                        ],
-                      )
-                    else
-                      Icon(Icons.power_settings_new,
-                          color: AppTheme.goldAccent, size: 56),
+                      ),
+                      child: isConnecting
+                          ? SizedBox(
+                              key: const ValueKey('connecting'),
+                              width: 52,
+                              height: 52,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: AppTheme.goldAccent,
+                              ),
+                            )
+                          : isConnected
+                              ? const Stack(
+                                  key: ValueKey('connected'),
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Icon(Icons.shield,
+                                        color: EclipseTokens.success, size: 56),
+                                    Icon(Icons.check,
+                                        color: AppTheme.onGold, size: 30),
+                                  ],
+                                )
+                              : Icon(
+                                  Icons.power_settings_new,
+                                  key: const ValueKey('disconnected'),
+                                  color: AppTheme.goldAccent,
+                                  size: 56,
+                                ),
+                    ),
                     const SizedBox(height: 10),
-                    Text(
-                      isConnecting
-                          ? 'ПОДКЛЮЧЕНИЕ...'
-                          : (isConnected ? 'ПОДКЛЮЧЕНО' : 'ПОДКЛЮЧИТЬ'),
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
-                        color: isConnected
-                            ? AppTheme.goldAccent
-                            : AppTheme.textPrimary,
+                    AnimatedSwitcher(
+                      duration: EclipseMotion.fast,
+                      switchInCurve: EclipseMotion.gentle,
+                      switchOutCurve: EclipseMotion.exit,
+                      child: Text(
+                        label,
+                        key: ValueKey(statusKey),
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                          color: isConnected || isConnecting
+                              ? AppTheme.goldAccent
+                              : AppTheme.textPrimary,
+                        ),
                       ),
                     ),
-                    if (isConnected)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          _uptimeText,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textPrimary,
-                          ),
-                        ),
-                      ),
+                    AnimatedSize(
+                      duration: EclipseMotion.standard,
+                      curve: EclipseMotion.standardCurve,
+                      alignment: Alignment.topCenter,
+                      child: isConnected
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(
+                                _uptimeText,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.textPrimary,
+                                ),
+                              ),
+                            )
+                          : const SizedBox(width: double.infinity, height: 0),
+                    ),
                   ],
                 ),
               ),
@@ -112,13 +166,11 @@ class PowerButton extends StatelessWidget {
 }
 
 class _PowerButtonPainter extends CustomPainter {
-  final bool isConnected;
-  final bool isConnecting;
+  final double activation;
   final double pulseValue;
 
   _PowerButtonPainter({
-    required this.isConnected,
-    required this.isConnecting,
+    required this.activation,
     required this.pulseValue,
   });
 
@@ -126,28 +178,28 @@ class _PowerButtonPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final baseRadius = size.width / 2 - 46;
-    final active = isConnected || isConnecting;
 
-    // 1. Мягкое внешнее свечение (сильнее при подключении)
-    final glowAlpha = active ? 0.38 - pulseValue * 0.10 : 0.16;
-    final glowRadius = baseRadius + 34 + (active ? pulseValue * 10 : 0);
+    // 1. Мягкое внешнее свечение (плавно растёт с активацией).
+    final glowAlpha =
+        (0.16 + activation * 0.22 - pulseValue * 0.10 * activation)
+            .clamp(0.0, 1.0);
+    final glowRadius = baseRadius + 34 + activation * 10 * pulseValue;
     final glowPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          AppTheme.goldAccent.withValues(alpha: glowAlpha.clamp(0.0, 1.0)),
-          AppTheme.goldAccent
-              .withValues(alpha: (glowAlpha * 0.4).clamp(0.0, 1.0)),
+          AppTheme.goldAccent.withValues(alpha: glowAlpha),
+          AppTheme.goldAccent.withValues(alpha: glowAlpha * 0.4),
           Colors.transparent,
         ],
         stops: const [0.45, 0.75, 1.0],
       ).createShader(Rect.fromCircle(center: center, radius: glowRadius));
     canvas.drawCircle(center, glowRadius, glowPaint);
 
-    // 2. Тонкие лучи разной длины
+    // 2. Тонкие лучи разной длины.
     const rayCount = 64;
     for (int i = 0; i < rayCount; i++) {
       final angle = (i / rayCount) * 2 * pi - pi / 2;
-      final len = 8.0 + ((i * 7) % 13) + (active ? pulseValue * 4 : 0);
+      final len = 8.0 + ((i * 7) % 13) + (activation * pulseValue * 4);
       final inner = Offset(
         center.dx + (baseRadius + 7) * cos(angle),
         center.dy + (baseRadius + 7) * sin(angle),
@@ -161,35 +213,34 @@ class _PowerButtonPainter extends CustomPainter {
         outer,
         Paint()
           ..color =
-              AppTheme.goldAccent.withValues(alpha: active ? 0.75 : 0.45)
+              AppTheme.goldAccent.withValues(alpha: 0.45 + activation * 0.3)
           ..strokeWidth = 1.3
           ..strokeCap = StrokeCap.round,
       );
     }
 
-    // 3. Тёмный круг
+    // 3. Тёмный круг.
     canvas.drawCircle(
       center,
       baseRadius,
       Paint()..color = EclipseTokens.bgDark,
     );
 
-    // 4. Золотое кольцо
+    // 4. Золотое кольцо.
     canvas.drawCircle(
       center,
       baseRadius,
       Paint()
-        ..color =
-            AppTheme.goldAccent.withValues(alpha: active ? 0.95 : 0.8)
+        ..color = AppTheme.goldAccent
+            .withValues(alpha: (0.80 + activation * 0.15).clamp(0.0, 1.0))
         ..style = PaintingStyle.stroke
-        ..strokeWidth = isConnected ? 3.0 : 2.2,
+        ..strokeWidth = 2.2 + activation * 0.8,
     );
   }
 
   @override
   bool shouldRepaint(covariant _PowerButtonPainter oldDelegate) {
-    return oldDelegate.isConnected != isConnected ||
-        oldDelegate.isConnecting != isConnecting ||
+    return oldDelegate.activation != activation ||
         oldDelegate.pulseValue != pulseValue;
   }
 }

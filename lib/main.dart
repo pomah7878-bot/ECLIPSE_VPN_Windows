@@ -7,6 +7,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'core/api/api_client.dart';
 import 'core/api/auth_api.dart';
+import 'core/motion/app_motion.dart';
 import 'core/services/app_lock_service.dart';
 import 'core/services/ad_block_service.dart';
 import 'core/services/auto_connect_service.dart';
@@ -71,7 +72,8 @@ Future<void> main(List<String> args) async {
   await ImportService().init();
   await NotificationService().init();
   await KillSwitchService().recoverOnStartup();
-  launchAtStartup.setup(appName: 'ECLIPSE VPN', appPath: Platform.resolvedExecutable);
+  launchAtStartup.setup(
+      appName: 'ECLIPSE VPN', appPath: Platform.resolvedExecutable);
   await DeepLinkService.instance.startReceiver();
   DeepLinkService.instance.imports.listen(requestExternalImport);
   await DeepLinkService.registerProtocolHandler();
@@ -87,7 +89,8 @@ Future<void> main(List<String> args) async {
   try {
     final session = await AuthApi().getSession();
     isLoggedIn = session?.loggedIn ?? false;
-    SessionService.avatarBase64.value = isLoggedIn ? session?.avatarBase64 : null;
+    SessionService.avatarBase64.value =
+        isLoggedIn ? session?.avatarBase64 : null;
   } catch (_) {
     isLoggedIn = false;
   }
@@ -117,15 +120,20 @@ void requestExternalImport(String url) {
 
 void _showImportDialog(BuildContext ctx, String url) {
   final host = Uri.tryParse(url)?.host ?? url;
-  showDialog<bool>(
+  showEclipseDialog<bool>(
     context: ctx,
     builder: (dctx) => AlertDialog(
       backgroundColor: AppTheme.cardDark,
       title: const Text('Импорт подписки'),
-      content: Text('Извне получена ссылка на подписку ($host).\n\nИмпортировать её в ECLIPSE VPN? Текущая подписка будет заменена.'),
+      content: Text(
+          'Извне получена ссылка на подписку ($host).\n\nИмпортировать её в ECLIPSE VPN? Текущая подписка будет заменена.'),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('Отмена')),
-        TextButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('Импортировать')),
+        TextButton(
+            onPressed: () => Navigator.pop(dctx, false),
+            child: const Text('Отмена')),
+        TextButton(
+            onPressed: () => Navigator.pop(dctx, true),
+            child: const Text('Импортировать')),
       ],
     ),
   ).then((ok) {
@@ -170,11 +178,13 @@ class _EclipseVPNAppState extends State<EclipseVPNApp>
           status.server.isEmpty ? 'Трафик защищён' : 'Сервер: ${status.server}',
         );
         unawaited(KillSwitchService().onConnected().catchError((Object e) {
-          NotificationService().show('Kill Switch', 'Не удалось включить защиту: $e');
+          NotificationService()
+              .show('Kill Switch', 'Не удалось включить защиту: $e');
         }));
         break;
       case VpnState.disconnected:
-        NotificationService().show('ECLIPSE VPN отключён', 'Трафик снова идёт напрямую');
+        NotificationService()
+            .show('ECLIPSE VPN отключён', 'Трафик снова идёт напрямую');
         break;
       case VpnState.error:
         NotificationService().show(
@@ -249,11 +259,12 @@ class _EclipseVPNAppState extends State<EclipseVPNApp>
       builder: (_, dark, __) {
         AppTheme.apply(dark);
         return MaterialApp(
-          key: ValueKey(dark),
           navigatorKey: appNavigatorKey,
           title: 'ECLIPSE VPN',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.currentTheme,
+          themeAnimationDuration: EclipseMotion.emphasized,
+          themeAnimationCurve: EclipseMotion.standardCurve,
           builder: (context, child) => Stack(
             children: [
               const Positioned.fill(child: EclipseBackdrop()),
@@ -262,12 +273,24 @@ class _EclipseVPNAppState extends State<EclipseVPNApp>
           ),
           home: ValueListenableBuilder<bool>(
             valueListenable: OnboardingService().done,
-            builder: (_, done, __) {
-              if (!done) {
-                return OnboardingScreen(onDone: () => OnboardingService().markDone());
-              }
-              return const _AppGate();
-            },
+            builder: (_, done, __) => AnimatedSwitcher(
+              duration: EclipseMotion.standard,
+              switchInCurve: EclipseMotion.entrance,
+              switchOutCurve: EclipseMotion.exit,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.985, end: 1).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: done
+                  ? const _AppGate(key: ValueKey('app-gate'))
+                  : OnboardingScreen(
+                      key: const ValueKey('onboarding'),
+                      onDone: () => OnboardingService().markDone(),
+                    ),
+            ),
           ),
         );
       },
@@ -277,13 +300,27 @@ class _EclipseVPNAppState extends State<EclipseVPNApp>
 
 /// Показывает экран PIN-блокировки поверх приложения, если оно заперто.
 class _AppGate extends StatelessWidget {
-  const _AppGate();
+  const _AppGate({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
       valueListenable: AppLockService().locked,
-      builder: (_, locked, __) => locked ? const LockScreen() : const MainScreen(),
+      builder: (_, locked, __) => AnimatedSwitcher(
+        duration: EclipseMotion.standard,
+        switchInCurve: EclipseMotion.entrance,
+        switchOutCurve: EclipseMotion.exit,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.99, end: 1).animate(animation),
+            child: child,
+          ),
+        ),
+        child: locked
+            ? const LockScreen(key: ValueKey('lock'))
+            : const MainScreen(key: ValueKey('main')),
+      ),
     );
   }
 }

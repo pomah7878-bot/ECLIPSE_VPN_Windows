@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/motion/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/eclipse_logo.dart';
 
@@ -18,9 +19,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _page = 0;
 
   static const _pages = [
-    (Icons.shield_outlined, 'VPN без сложностей', 'Один клик — и трафик защищён. Сервер выбирается автоматически, ключ подставляется из аккаунта.'),
-    (Icons.alt_route, 'Умная маршрутизация', 'Российские сайты — напрямую, остальное — через VPN. Или весь трафик через VPN: режим меняется в настройках.'),
-    (Icons.devices, 'Один аккаунт на всех устройствах', 'Windows, Android, Android TV. Подписку можно перенести по QR-коду или ссылке.'),
+    (
+      Icons.shield_outlined,
+      'VPN без сложностей',
+      'Один клик — и трафик защищён. Сервер выбирается автоматически, ключ подставляется из аккаунта.'
+    ),
+    (
+      Icons.alt_route,
+      'Умная маршрутизация',
+      'Российские сайты — напрямую, остальное — через VPN. Или весь трафик через VPN: режим меняется в настройках.'
+    ),
+    (
+      Icons.devices,
+      'Один аккаунт на всех устройствах',
+      'Windows, Android, Android TV. Подписку можно перенести по QR-коду или ссылке.'
+    ),
   ];
 
   @override
@@ -42,7 +55,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             Align(
               alignment: Alignment.topRight,
-              child: TextButton(onPressed: _finish, child: const Text('Пропустить')),
+              child: TextButton(
+                  onPressed: _finish, child: const Text('Пропустить')),
             ),
             Expanded(
               child: PageView.builder(
@@ -51,24 +65,46 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPageChanged: (i) => setState(() => _page = i),
                 itemBuilder: (_, i) {
                   final page = _pages[i];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const EclipseLogo(size: 72),
-                        const SizedBox(height: 28),
-                        Icon(page.$1, size: 64, color: AppTheme.goldAccent),
-                        const SizedBox(height: 24),
-                        Text(page.$2,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 12),
-                        Text(page.$3,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 14, color: AppTheme.textSecondary, height: 1.4)),
-                      ],
+                  return AnimatedBuilder(
+                    animation: _controller,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const EclipseLogo(size: 72),
+                          const SizedBox(height: 28),
+                          Icon(page.$1, size: 64, color: AppTheme.goldAccent),
+                          const SizedBox(height: 24),
+                          Text(page.$2,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  fontSize: 22, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 12),
+                          Text(page.$3,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppTheme.textSecondary,
+                                  height: 1.4)),
+                        ],
+                      ),
                     ),
+                    builder: (context, child) {
+                      var delta = 0.0;
+                      if (_controller.hasClients &&
+                          _controller.position.haveDimensions) {
+                        delta = (_controller.page ?? _page.toDouble()) - i;
+                      }
+                      final t = delta.abs().clamp(0.0, 1.0);
+                      return Opacity(
+                        opacity: 1 - t * 0.35,
+                        child: Transform.scale(
+                          scale: 1 - t * 0.06,
+                          child: child,
+                        ),
+                      );
+                    },
                   );
                 },
               ),
@@ -78,7 +114,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               children: List.generate(_pages.length, (i) {
                 final active = i == _page;
                 return AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                  duration: EclipseMotion.standard,
+                  curve: EclipseMotion.standardCurve,
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                   width: active ? 22 : 7,
                   height: 7,
@@ -98,10 +135,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     if (_page == _pages.length - 1) {
                       _finish();
                     } else {
-                      _controller.nextPage(duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+                      _controller.nextPage(
+                        duration: EclipseMotion.emphasized,
+                        curve: EclipseMotion.entrance,
+                      );
                     }
                   },
-                  child: Text(_page == _pages.length - 1 ? 'Начать' : 'Далее'),
+                  child: AnimatedSwitcher(
+                    duration: EclipseMotion.fast,
+                    child: Text(
+                      _page == _pages.length - 1 ? 'Начать' : 'Далее',
+                      key: ValueKey(_page == _pages.length - 1),
+                    ),
+                  ),
                 ),
               ),
             ),

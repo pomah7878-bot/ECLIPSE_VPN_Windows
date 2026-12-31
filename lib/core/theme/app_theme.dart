@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../motion/app_motion.dart';
 import 'app_tokens.dart';
 
 /// Тема ECLIPSE VPN. Палитра синхронизирована с Android TV-приложением
@@ -140,7 +141,7 @@ class AppTheme {
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
           for (final platform in TargetPlatform.values)
-            platform: const _EclipseFadeTransition(),
+            platform: const EclipsePageTransitionsBuilder(),
         },
       ),
       cardTheme: CardThemeData(
@@ -158,7 +159,8 @@ class AppTheme {
         type: BottomNavigationBarType.fixed,
         showSelectedLabels: true,
         showUnselectedLabels: true,
-        selectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        selectedLabelStyle:
+            const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         unselectedLabelStyle: const TextStyle(fontSize: 12),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -201,7 +203,8 @@ class AppTheme {
           borderRadius: BorderRadius.circular(EclipseTokens.radiusMd),
           borderSide: BorderSide(color: goldAccent, width: 1.5),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         hintStyle: TextStyle(color: textMuted, fontSize: 15),
       ),
       appBarTheme: AppBarTheme(
@@ -237,18 +240,22 @@ class AppTheme {
         backgroundColor: cardDarkSecondary,
         selectedColor: goldAccent,
         side: BorderSide(color: cardBorder),
-        labelStyle: TextStyle(fontSize: EclipseTokens.body - 1, color: textPrimary),
-        secondaryLabelStyle: const TextStyle(fontSize: EclipseTokens.body - 1, color: onGold),
+        labelStyle:
+            TextStyle(fontSize: EclipseTokens.body - 1, color: textPrimary),
+        secondaryLabelStyle:
+            const TextStyle(fontSize: EclipseTokens.body - 1, color: onGold),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(EclipseTokens.radiusSm),
         ),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? onGold : textMuted,
+          (states) =>
+              states.contains(WidgetState.selected) ? onGold : textMuted,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? goldAccent : cardBorder,
+          (states) =>
+              states.contains(WidgetState.selected) ? goldAccent : cardBorder,
         ),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
         overlayColor: WidgetStateProperty.all(
@@ -258,7 +265,8 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: cardDarkSecondary,
-        contentTextStyle: TextStyle(color: textPrimary, fontSize: EclipseTokens.body),
+        contentTextStyle:
+            TextStyle(color: textPrimary, fontSize: EclipseTokens.body),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(EclipseTokens.radiusMd),
         ),
@@ -266,24 +274,5 @@ class AppTheme {
       ),
     );
     return base;
-  }
-}
-
-/// Плавный fade между экранами — как в Android TV (200 ms).
-class _EclipseFadeTransition extends PageTransitionsBuilder {
-  const _EclipseFadeTransition();
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    return FadeTransition(
-      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-      child: child,
-    );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/api/auth_api.dart';
+import '../../../core/motion/app_motion.dart';
 import '../../../core/services/oauth_providers_service.dart';
 import '../../../core/services/oauth_service.dart';
 import '../../../core/services/session_service.dart';
@@ -100,7 +101,7 @@ class _LoginContentState extends State<LoginContent> {
   }
 
   void _showCodeDialog() {
-    showDialog(
+    showEclipseDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.cardDark,
@@ -130,8 +131,7 @@ class _LoginContentState extends State<LoginContent> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Отмена',
-                style: TextStyle(color: AppTheme.textMuted)),
+            child: Text('Отмена', style: TextStyle(color: AppTheme.textMuted)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -165,31 +165,36 @@ class _LoginContentState extends State<LoginContent> {
                   style: TextStyle(fontSize: 15, color: AppTheme.textPrimary),
                 ),
                 const SizedBox(height: 32),
-                ValueListenableBuilder<Set<String>>(
-                  valueListenable: OAuthProvidersService.instance.providers,
-                  builder: (context, enabled, _) => Column(
-                    children: [
-                      if (enabled.contains('google')) ...[
-                        _PillButton(
-                          label: 'Войти через Google',
-                          gold: true,
-                          onPressed: _isLoading
-                              ? null
-                              : () => _loginWithOAuth(OAuthProvider.google),
-                        ),
-                        const SizedBox(height: 14),
+                AnimatedSize(
+                  duration: EclipseMotion.standard,
+                  curve: EclipseMotion.standardCurve,
+                  alignment: Alignment.topCenter,
+                  child: ValueListenableBuilder<Set<String>>(
+                    valueListenable: OAuthProvidersService.instance.providers,
+                    builder: (context, enabled, _) => Column(
+                      children: [
+                        if (enabled.contains('google')) ...[
+                          _PillButton(
+                            label: 'Войти через Google',
+                            gold: true,
+                            onPressed: _isLoading
+                                ? null
+                                : () => _loginWithOAuth(OAuthProvider.google),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        if (enabled.contains('yandex')) ...[
+                          _PillButton(
+                            label: 'Войти через Яндекс',
+                            gold: true,
+                            onPressed: _isLoading
+                                ? null
+                                : () => _loginWithOAuth(OAuthProvider.yandex),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                       ],
-                      if (enabled.contains('yandex')) ...[
-                        _PillButton(
-                          label: 'Войти через Яндекс',
-                          gold: true,
-                          onPressed: _isLoading
-                              ? null
-                              : () => _loginWithOAuth(OAuthProvider.yandex),
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
                 _PillButton(
@@ -210,26 +215,34 @@ class _LoginContentState extends State<LoginContent> {
                   onPressed: _isLoading ? null : _openImport,
                 ),
                 const SizedBox(height: 18),
-                if (_isLoading)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: SizedBox(
-                      width: 26,
-                      height: 26,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: AppTheme.goldAccent),
-                    ),
-                  ),
-                if (_errorMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      _errorMessage!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: AppTheme.errorRed, fontSize: 13),
-                    ),
-                  ),
+                EclipseFadeSize(
+                  child: _isLoading
+                      ? Padding(
+                          key: const ValueKey('login-loading'),
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: SizedBox(
+                            width: 26,
+                            height: 26,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: AppTheme.goldAccent),
+                          ),
+                        )
+                      : const SizedBox.shrink(key: ValueKey('login-idle')),
+                ),
+                EclipseFadeSize(
+                  child: _errorMessage != null
+                      ? Padding(
+                          key: const ValueKey('login-error'),
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            _errorMessage!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                color: AppTheme.errorRed, fontSize: 13),
+                          ),
+                        )
+                      : const SizedBox.shrink(key: ValueKey('login-no-error')),
+                ),
                 Text(
                   'Уже покупали через бота? Войдите кодом из бота —\nподписка и баланс подтянутся.',
                   textAlign: TextAlign.center,

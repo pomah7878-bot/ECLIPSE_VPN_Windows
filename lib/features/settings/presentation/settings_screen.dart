@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';
 
 import '../../../core/api/auth_api.dart';
+import '../../../core/motion/app_motion.dart';
 import '../../../core/services/app_lock_service.dart';
 import '../../../core/services/ad_block_service.dart';
 import '../../../core/services/auto_connect_service.dart';
@@ -53,7 +54,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _toggleKillSwitch(bool value) async {
     if (value) {
-      final ok = await showDialog<bool>(
+      final ok = await showEclipseDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           backgroundColor: AppTheme.cardDark,
@@ -63,8 +64,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Если приложение аварийно завершится, запустите его снова — защита снимется автоматически.',
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Включить')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Отмена')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Включить')),
           ],
         ),
       );
@@ -86,7 +91,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _snack('$e');
       }
     }
-    if (mounted) setState(() => _killSwitch = SettingsService().killSwitchEnabled);
+    if (mounted) {
+      setState(() => _killSwitch = SettingsService().killSwitchEnabled);
+    }
   }
 
   String _killSwitchOnConnectMessage() {
@@ -108,7 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _chooseTheme() async {
-    final selected = await showDialog<AppThemeMode>(
+    final selected = await showEclipseDialog<AppThemeMode>(
       context: context,
       builder: (ctx) => SimpleDialog(
         backgroundColor: AppTheme.cardDark,
@@ -142,7 +149,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<String?> _askPin(String title) async {
     final controller = TextEditingController();
-    final pin = await showDialog<String>(
+    final pin = await showEclipseDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.cardDark,
@@ -153,11 +160,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           obscureText: true,
           keyboardType: TextInputType.number,
           maxLength: 8,
-          decoration: const InputDecoration(hintText: '4–8 цифр', counterText: ''),
+          decoration:
+              const InputDecoration(hintText: '4–8 цифр', counterText: ''),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
-          TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('OK')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+              child: const Text('OK')),
         ],
       ),
     );
@@ -206,22 +217,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _snack('У вас последняя версия');
         return;
       }
-      final ok = await showDialog<bool>(
+      final ok = await showEclipseDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           backgroundColor: AppTheme.cardDark,
           title: Text('Доступна версия ${info.version}'),
-          content: Text('Скачать и установить обновление${info.sizeText.isNotEmpty ? ' (${info.sizeText})' : ''}?'),
+          content: Text(
+              'Скачать и установить обновление${info.sizeText.isNotEmpty ? ' (${info.sizeText})' : ''}?'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Позже')),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Обновить')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Позже')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Обновить')),
           ],
         ),
       );
       if (ok != true || !mounted) return;
 
       final progress = ValueNotifier<double>(0);
-      final dialog = showDialog<void>(
+      final dialog = showEclipseDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (_) => AlertDialog(
@@ -232,16 +248,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             builder: (_, value, __) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                LinearProgressIndicator(value: value > 0 ? value : null, color: AppTheme.goldAccent),
+                LinearProgressIndicator(
+                    value: value > 0 ? value : null,
+                    color: AppTheme.goldAccent),
                 const SizedBox(height: 10),
-                Text('${(value * 100).toStringAsFixed(0)}%', style: const TextStyle(fontSize: 12)),
+                Text('${(value * 100).toStringAsFixed(0)}%',
+                    style: const TextStyle(fontSize: 12)),
               ],
             ),
           ),
         ),
       );
       try {
-        final path = await UpdateService().download(info, (p) => progress.value = p);
+        final path =
+            await UpdateService().download(info, (p) => progress.value = p);
         if (mounted) Navigator.of(context, rootNavigator: true).pop();
         await dialog;
         progress.dispose();
@@ -282,15 +302,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _logout() async {
-    final ok = await showDialog<bool>(
+    final ok = await showEclipseDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.cardDark,
         title: const Text('Выйти из аккаунта?'),
         content: const Text('VPN будет отключён.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Выйти')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Отмена')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Выйти')),
         ],
       ),
     );
@@ -353,24 +377,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: Icons.power_settings_new,
             title: 'Автозапуск',
             subtitle: _autostart ? 'Включён' : 'Выключен',
-            trailing: EclipseSwitch(value: _autostart, onChanged: _toggleAutostart),
+            trailing:
+                EclipseSwitch(value: _autostart, onChanged: _toggleAutostart),
           ),
           _tile(
             icon: Icons.bolt,
             title: 'Автоподключение',
-            subtitle: _autoconnect ? 'VPN включается при появлении сети' : 'Выключено',
-            trailing: EclipseSwitch(value: _autoconnect, onChanged: _toggleAutoConnect),
+            subtitle: _autoconnect
+                ? 'VPN включается при появлении сети'
+                : 'Выключено',
+            trailing: EclipseSwitch(
+                value: _autoconnect, onChanged: _toggleAutoConnect),
           ),
           _tile(
             icon: Icons.notifications_none,
             title: 'Уведомления',
             subtitle: _notifications ? 'Показывать состояние VPN' : 'Выключены',
-            trailing: EclipseSwitch(value: _notifications, onChanged: _toggleNotifications),
+            trailing: EclipseSwitch(
+                value: _notifications, onChanged: _toggleNotifications),
           ),
           _tile(
             icon: Icons.link,
             title: 'Импорт подписки',
-            subtitle: ImportService().isImported ? 'Импортированная подписка активна' : 'Ссылка или конфиг',
+            subtitle: ImportService().isImported
+                ? 'Импортированная подписка активна'
+                : 'Ссылка или конфиг',
             onTap: () async {
               await Navigator.push(
                 context,
@@ -406,12 +437,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 : (KillSwitchService().active
                     ? 'Активен — трафик только через VPN'
                     : 'Включится после подключения VPN'),
-            trailing: EclipseSwitch(value: _killSwitch, onChanged: _toggleKillSwitch),
+            trailing:
+                EclipseSwitch(value: _killSwitch, onChanged: _toggleKillSwitch),
           ),
           _tile(
             icon: Icons.lock_outline,
             title: 'Блокировка приложения',
-            subtitle: AppLockService().enabled ? 'Включена — PIN при запуске' : 'Выключена',
+            subtitle: AppLockService().enabled
+                ? 'Включена — PIN при запуске'
+                : 'Выключена',
             onTap: _toggleAppLock,
           ),
           _section('Приложение'),
@@ -462,7 +496,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _section(String title) => Padding(
         padding: const EdgeInsets.only(top: 12, bottom: 6, left: 4),
-        child: Text(title, style: TextStyle(fontSize: 12, color: AppTheme.textMuted, fontWeight: FontWeight.w700)),
+        child: Text(title,
+            style: TextStyle(
+                fontSize: 12,
+                color: AppTheme.textMuted,
+                fontWeight: FontWeight.w700)),
       );
 
   Widget _tile({
@@ -478,9 +516,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: ListTile(
         onTap: onTap,
         leading: Icon(icon, color: color ?? AppTheme.goldAccent),
-        title: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
-        subtitle: Text(subtitle, style: TextStyle(fontSize: 11, color: AppTheme.textMuted)),
-        trailing: trailing ?? (onTap != null ? Icon(Icons.chevron_right, color: AppTheme.textMuted) : null),
+        title: Text(title,
+            style: TextStyle(
+                fontSize: 14, fontWeight: FontWeight.w600, color: color)),
+        subtitle: Text(subtitle,
+            style: TextStyle(fontSize: 11, color: AppTheme.textMuted)),
+        trailing: trailing ??
+            (onTap != null
+                ? Icon(Icons.chevron_right, color: AppTheme.textMuted)
+                : null),
       ),
     );
   }

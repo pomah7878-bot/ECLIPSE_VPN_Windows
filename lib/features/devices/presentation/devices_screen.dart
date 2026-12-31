@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/api/auth_api.dart';
 import '../../../core/api/keys_api.dart';
+import '../../../core/motion/app_motion.dart';
 import '../../../core/services/session_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/eclipse_decoration.dart';
 
 /// Вкладка «Устройства» — как в Android-приложении:
 /// счётчик «Использовано: X из Y», карточки устройств ключа
@@ -95,7 +97,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
     if (!mounted) return;
     if (key == null || device.deviceId == null) return;
 
-    final confirm = await showDialog<bool>(
+    final confirm = await showEclipseDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.cardDark,
@@ -112,8 +114,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child:
-                Text('Отмена', style: TextStyle(color: AppTheme.textMuted)),
+            child: Text('Отмена', style: TextStyle(color: AppTheme.textMuted)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -150,16 +151,29 @@ class _DevicesScreenState extends State<DevicesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final contentKey = _loading
+        ? 'devices-loading'
+        : (!_loggedIn
+            ? 'devices-login'
+            : ((_error != null && _devices == null)
+                ? 'devices-error'
+                : (_devices == null ? 'devices-empty' : 'devices-list')));
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Мои устройства')),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        color: AppTheme.goldAccent,
-        backgroundColor: AppTheme.cardDark,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: _buildContent(),
+      body: AnimatedSwitcher(
+        duration: EclipseMotion.standard,
+        switchInCurve: EclipseMotion.entrance,
+        switchOutCurve: EclipseMotion.exit,
+        child: RefreshIndicator(
+          key: ValueKey(contentKey),
+          onRefresh: _load,
+          color: AppTheme.goldAccent,
+          backgroundColor: AppTheme.cardDark,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: _buildContent(),
+          ),
         ),
       ),
     );
@@ -208,8 +222,15 @@ class _DevicesScreenState extends State<DevicesScreen> {
       const SizedBox(height: 12),
     ];
 
-    for (final d in devices.devices) {
-      items.add(_DeviceCard(device: d, onDisconnect: () => _disconnect(d)));
+    for (var i = 0; i < devices.devices.length; i++) {
+      final d = devices.devices[i];
+      items.add(EclipseReveal(
+        delay: Duration(milliseconds: 40 + i * 35),
+        child: _DeviceCard(
+          device: d,
+          onDisconnect: () => _disconnect(d),
+        ),
+      ));
       items.add(const SizedBox(height: 10));
     }
 
@@ -254,11 +275,7 @@ class _DeviceCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.cardDark,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
+      decoration: EclipseDecoration.surface(radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -274,8 +291,7 @@ class _DeviceCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               device.info,
-              style: TextStyle(
-                  fontSize: 13, color: AppTheme.textSecondary),
+              style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
             ),
           ],
           if (device.canDisconnect) ...[

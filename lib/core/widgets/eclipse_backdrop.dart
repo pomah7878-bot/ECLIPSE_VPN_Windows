@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../motion/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_tokens.dart';
 
@@ -11,7 +12,9 @@ class EclipseBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = AppTheme.isDark;
-    return DecoratedBox(
+    return AnimatedContainer(
+      duration: EclipseMotion.emphasized,
+      curve: EclipseMotion.standardCurve,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -25,7 +28,9 @@ class EclipseBackdrop extends StatelessWidget {
               : [EclipseTokens.bgLight, EclipseTokens.surfaceLight],
         ),
       ),
-      child: DecoratedBox(
+      child: AnimatedContainer(
+        duration: EclipseMotion.emphasized,
+        curve: EclipseMotion.standardCurve,
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: Alignment.center,

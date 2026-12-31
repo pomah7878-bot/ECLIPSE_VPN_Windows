@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/motion/app_motion.dart';
 import '../../../core/services/config_generator.dart';
 import '../../../core/services/session_service.dart';
 import '../../../core/services/settings_service.dart';
@@ -89,159 +90,239 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  void _copyLogs() {
+    Clipboard.setData(ClipboardData(text: _vpn.logs));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Логи скопированы'),
+        duration: Duration(seconds: 1),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final mode = SettingsService().routingMode;
     final hasError = _status.state == VpnState.error;
     final hasLogs = _vpn.logs.isNotEmpty;
 
-    return Container(
-      color: Colors.transparent,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 4),
-              PowerButton(
-                isConnected: _status.isConnected,
-                isConnecting: _status.isConnecting,
-                onTap: _toggleConnection,
-                pulseController: _pulseController,
-                uptime: _status.uptime,
-              ),
-              const SizedBox(height: 16),
-              _StatusCard(status: _status, onTap: _toggleConnection),
-              const SizedBox(height: 12),
-              _ServerCard(
-                serverName: _status.server.isNotEmpty
-                    ? _status.server
-                    : 'Автоподбор сервера',
-              ),
-              const SizedBox(height: 12),
-              _RoutingCard(mode: mode.title, onTap: _openModes),
-              const SizedBox(height: 14),
-              Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final powerSize =
+            (constraints.maxHeight - 390).clamp(232.0, 300.0).toDouble();
+        return Container(
+          color: Colors.transparent,
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
                 children: [
-                  Expanded(
-                    child: StatsCard(
-                      icon: Icons.arrow_downward,
-                      iconColor: AppTheme.successGreen,
-                      value: _status.isConnected
-                          ? (_status.downloadMbps / 8).toStringAsFixed(1)
-                          : '0.0',
-                      label: 'МБ/с',
+                  EclipseReveal(
+                    offset: const Offset(0, 10),
+                    child: _buildHeader(),
+                  ),
+                  const SizedBox(height: 4),
+                  EclipseReveal(
+                    delay: const Duration(milliseconds: 40),
+                    offset: const Offset(0, 14),
+                    child: PowerButton(
+                      isConnected: _status.isConnected,
+                      isConnecting: _status.isConnecting,
+                      onTap: _toggleConnection,
+                      pulseController: _pulseController,
+                      uptime: _status.uptime,
+                      size: powerSize,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: StatsCard(
-                      icon: Icons.arrow_upward,
-                      iconColor: AppTheme.errorRed,
-                      value: _status.isConnected
-                          ? (_status.uploadMbps / 8).toStringAsFixed(1)
-                          : '0.0',
-                      label: 'МБ/с',
+                  const SizedBox(height: 16),
+                  EclipseReveal(
+                    delay: const Duration(milliseconds: 90),
+                    child:
+                        _StatusCard(status: _status, onTap: _toggleConnection),
+                  ),
+                  const SizedBox(height: 12),
+                  EclipseReveal(
+                    delay: const Duration(milliseconds: 130),
+                    child: _ServerCard(
+                      serverName: _status.server.isNotEmpty
+                          ? _status.server
+                          : 'Автоподбор сервера',
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: StatsCard(
-                      topLabel: 'Ping',
-                      value: _status.pingMs?.toString() ?? '--',
-                      label: 'мс',
+                  const SizedBox(height: 12),
+                  EclipseReveal(
+                    delay: const Duration(milliseconds: 170),
+                    child: _RoutingCard(mode: mode.title, onTap: _openModes),
+                  ),
+                  const SizedBox(height: 14),
+                  EclipseReveal(
+                    delay: const Duration(milliseconds: 210),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: StatsCard(
+                            icon: Icons.arrow_downward,
+                            iconColor: AppTheme.successGreen,
+                            value: _status.isConnected
+                                ? (_status.downloadMbps / 8).toStringAsFixed(1)
+                                : '0.0',
+                            label: 'МБ/с',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: StatsCard(
+                            icon: Icons.arrow_upward,
+                            iconColor: AppTheme.errorRed,
+                            value: _status.isConnected
+                                ? (_status.uploadMbps / 8).toStringAsFixed(1)
+                                : '0.0',
+                            label: 'МБ/с',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: StatsCard(
+                            topLabel: 'Ping',
+                            value: _status.pingMs?.toString() ?? '--',
+                            label: 'мс',
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  EclipseFadeSize(
+                    child: hasError
+                        ? Padding(
+                            key: const ValueKey('connection-error'),
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: AppTheme.errorRed.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color:
+                                      AppTheme.errorRed.withValues(alpha: 0.3),
+                                ),
+                              ),
+                              child: Text(
+                                _status.message,
+                                style: TextStyle(
+                                    color: AppTheme.errorRed, fontSize: 13),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(key: ValueKey('no-error')),
+                  ),
+                  EclipseFadeSize(
+                    child: hasLogs
+                        ? Padding(
+                            key: const ValueKey('logs-toggle'),
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                EclipsePressable(
+                                  onTap: () =>
+                                      setState(() => _showLogs = !_showLogs),
+                                  hoverScale: 1.04,
+                                  pressedScale: 0.95,
+                                  child: Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 4),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AnimatedSwitcher(
+                                          duration: EclipseMotion.fast,
+                                          child: Text(
+                                            _showLogs
+                                                ? 'Скрыть логи'
+                                                : 'Показать логи',
+                                            key: ValueKey(_showLogs),
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: AppTheme.textMuted,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 2),
+                                        AnimatedRotation(
+                                          turns: _showLogs ? 0.5 : 0,
+                                          duration: EclipseMotion.standard,
+                                          curve: EclipseMotion.standardCurve,
+                                          child: Icon(
+                                            Icons.expand_more,
+                                            size: 16,
+                                            color: AppTheme.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                EclipsePressable(
+                                  onTap: _copyLogs,
+                                  hoverScale: 1.05,
+                                  pressedScale: 0.95,
+                                  child: Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 4),
+                                    child: Text(
+                                      'Копировать',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppTheme.goldAccent,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : const SizedBox.shrink(
+                            key: ValueKey('no-logs-toggle')),
+                  ),
+                  AnimatedSwitcher(
+                    duration: EclipseMotion.standard,
+                    switchInCurve: EclipseMotion.entrance,
+                    switchOutCurve: EclipseMotion.exit,
+                    child: _showLogs && hasLogs
+                        ? Container(
+                            key: const ValueKey('logs-panel'),
+                            width: double.infinity,
+                            height: 180,
+                            margin: const EdgeInsets.only(top: 6),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppTheme.cardDark,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppTheme.cardBorder),
+                            ),
+                            child: SingleChildScrollView(
+                              reverse: true,
+                              child: Text(
+                                _vpn.logs,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: AppTheme.textMuted,
+                                  fontFamily: 'monospace',
+                                ),
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(key: ValueKey('no-logs-panel')),
                   ),
                 ],
               ),
-              if (hasError) ...[
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppTheme.errorRed.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                        color: AppTheme.errorRed.withValues(alpha: 0.3)),
-                  ),
-                  child: Text(
-                    _status.message,
-                    style: TextStyle(
-                        color: AppTheme.errorRed, fontSize: 13),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ],
-              if (hasLogs) ...[
-                const SizedBox(height: 6),
-                InkWell(
-                  onTap: () => setState(() => _showLogs = !_showLogs),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        _showLogs ? 'Скрыть логи' : 'Показать логи',
-                        style: TextStyle(
-                            fontSize: 12, color: AppTheme.textMuted),
-                      ),
-                      Icon(
-                        _showLogs ? Icons.expand_more : Icons.expand_less,
-                        size: 16,
-                        color: AppTheme.textMuted,
-                      ),
-                      const SizedBox(width: 8),
-                      InkWell(
-                        onTap: () {
-                          Clipboard.setData(ClipboardData(text: _vpn.logs));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Логи скопированы'),
-                              duration: Duration(seconds: 1),
-                            ),
-                          );
-                        },
-                        child: Text(
-                          'Копировать',
-                          style: TextStyle(
-                              fontSize: 12, color: AppTheme.goldAccent),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              if (_showLogs && hasLogs)
-                Expanded(
-                  child: Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(top: 6),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardDark,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.cardBorder),
-                    ),
-                    child: SingleChildScrollView(
-                      reverse: true,
-                      child: Text(
-                        _vpn.logs,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: AppTheme.textMuted,
-                          fontFamily: 'monospace',
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-              else
-                const Spacer(),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -280,61 +361,62 @@ class _HomeScreenState extends State<HomeScreen>
             builder: (context, avatar, _) {
               return Tooltip(
                 message: 'Аккаунт и настройки',
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: widget.onOpenAccount,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
+                child: EclipsePressable(
+                  onTap: widget.onOpenAccount,
+                  hoverScale: 1.08,
+                  pressedScale: 0.94,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border:
+                              Border.all(color: AppTheme.goldAccent, width: 2),
+                          boxShadow: [
+                            BoxShadow(
+                              color:
+                                  AppTheme.goldAccent.withValues(alpha: 0.22),
+                              blurRadius: 8,
+                              spreadRadius: 0,
+                            ),
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.25),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: _avatarImage(avatar),
+                      ),
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: Container(
+                          width: 18,
+                          height: 18,
                           decoration: BoxDecoration(
+                            color: AppTheme.goldAccent,
                             shape: BoxShape.circle,
-                            border: Border.all(color: AppTheme.goldAccent, width: 2),
                             boxShadow: [
                               BoxShadow(
-                                color: AppTheme.goldAccent.withValues(alpha: 0.22),
-                                blurRadius: 8,
-                                spreadRadius: 0,
-                              ),
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.25),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
+                                color: Colors.black.withValues(alpha: 0.22),
+                                blurRadius: 3,
+                                offset: const Offset(0, 1),
                               ),
                             ],
                           ),
-                          clipBehavior: Clip.antiAlias,
-                          child: _avatarImage(avatar),
-                        ),
-                        Positioned(
-                          right: -2,
-                          bottom: -2,
-                          child: Container(
-                            width: 18,
-                            height: 18,
-                            decoration: BoxDecoration(
-                              color: AppTheme.goldAccent,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.22),
-                                  blurRadius: 3,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.settings,
-                              size: 12,
-                              color: Colors.black,
-                            ),
+                          child: const Icon(
+                            Icons.settings,
+                            size: 12,
+                            color: Colors.black,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               );
@@ -348,6 +430,47 @@ class _HomeScreenState extends State<HomeScreen>
 
 // ==================== КАРТОЧКИ ====================
 
+/// Однострочный текст с мягкой сменой значения (сервер, режим, статус).
+class _AnimatedLine extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+
+  const _AnimatedLine({required this.text, required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: EclipseMotion.standard,
+      switchInCurve: EclipseMotion.entrance,
+      switchOutCurve: EclipseMotion.exit,
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        alignment: Alignment.centerLeft,
+        children: [
+          ...previousChildren,
+          if (currentChild != null) currentChild,
+        ],
+      ),
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.18),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        ),
+      ),
+      child: Text(
+        text,
+        key: ValueKey(text),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
+    );
+  }
+}
+
 class _StatusCard extends StatelessWidget {
   final VpnStatus status;
   final VoidCallback onTap;
@@ -357,53 +480,73 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final connected = status.isConnected;
+    final label = status.isConnecting
+        ? (connected ? 'Отключение...' : 'Подключение...')
+        : (connected
+            ? 'VPN подключён'
+            : (status.state == VpnState.error ? 'Ошибка' : 'VPN отключён'));
+    final subtitle =
+        connected ? 'Трафик зашифрован' : 'Нажмите кнопку для подключения';
     return _BaseCard(
       onTap: onTap,
+      highlighted: connected,
       child: Row(
         children: [
-          if (status.isConnecting)
-            SizedBox(
-              width: 26,
-              height: 26,
-              child: CircularProgressIndicator(
-                  strokeWidth: 2, color: AppTheme.goldAccent),
-            )
-          else
-            Icon(
-              Icons.lock,
-              color: connected ? AppTheme.successGreen : AppTheme.textMuted,
-              size: 26,
+          SizedBox(
+            width: 26,
+            height: 26,
+            child: AnimatedSwitcher(
+              duration: EclipseMotion.standard,
+              switchInCurve: EclipseMotion.entrance,
+              switchOutCurve: EclipseMotion.exit,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.7, end: 1).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: status.isConnecting
+                  ? SizedBox(
+                      key: const ValueKey('spinner'),
+                      width: 26,
+                      height: 26,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppTheme.goldAccent,
+                      ),
+                    )
+                  : Icon(
+                      Icons.lock,
+                      key: ValueKey(connected ? 'connected' : 'off'),
+                      color: connected
+                          ? AppTheme.successGreen
+                          : AppTheme.textMuted,
+                      size: 26,
+                    ),
             ),
+          ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  status.isConnecting
-                      ? (connected ? 'Отключение...' : 'Подключение...')
-                      : (connected
-                          ? 'VPN подключён'
-                          : (status.state == VpnState.error
-                              ? 'Ошибка'
-                              : 'VPN отключён')),
+                _AnimatedLine(
+                  text: label,
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: connected
-                        ? AppTheme.goldAccent
-                        : AppTheme.textPrimary,
+                    color:
+                        connected ? AppTheme.goldAccent : AppTheme.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  connected
-                      ? 'Трафик зашифрован'
-                      : 'Нажмите кнопку для подключения',
+                _AnimatedLine(
+                  text: subtitle,
                   style: TextStyle(
-                      fontSize: 13, color: AppTheme.textSecondary),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                    fontSize: 13,
+                    color: AppTheme.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -426,15 +569,13 @@ class _ServerCard extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              serverName,
+            child: _AnimatedLine(
+              text: serverName,
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
                 color: AppTheme.textPrimary,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           Icon(Icons.bolt, color: AppTheme.goldAccent, size: 24),
@@ -457,40 +598,61 @@ class _RoutingCard extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              'Маршрутизация: $mode',
+            child: _AnimatedLine(
+              text: 'Маршрутизация: $mode',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
                 color: AppTheme.textPrimary,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
-          Icon(Icons.chevron_right,
-              color: AppTheme.textSecondary, size: 22),
+          Icon(Icons.chevron_right, color: AppTheme.textSecondary, size: 22),
         ],
       ),
     );
   }
 }
 
-class _BaseCard extends StatelessWidget {
+/// Карточка с мягким hover-подъёмом, нажатием и подсветкой активного
+/// состояния. Граница и масштаб меняются плавно, без резких скачков.
+class _BaseCard extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;
+  final bool highlighted;
 
-  const _BaseCard({required this.child, required this.onTap});
+  const _BaseCard({
+    required this.child,
+    required this.onTap,
+    this.highlighted = false,
+  });
+
+  @override
+  State<_BaseCard> createState() => _BaseCardState();
+}
+
+class _BaseCardState extends State<_BaseCard> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
+    final accent = widget.highlighted || _hovered;
+    return EclipsePressable(
+      onTap: widget.onTap,
+      onHoverChanged: (value) {
+        if (mounted) setState(() => _hovered = value);
+      },
+      child: AnimatedContainer(
+        duration: EclipseMotion.standard,
+        curve: EclipseMotion.standardCurve,
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        decoration: EclipseDecoration.surface(),
-        child: child,
+        decoration: EclipseDecoration.surface(
+          border: accent
+              ? AppTheme.goldAccent.withValues(alpha: _hovered ? 0.42 : 0.3)
+              : AppTheme.cardBorder,
+        ),
+        child: widget.child,
       ),
     );
   }
