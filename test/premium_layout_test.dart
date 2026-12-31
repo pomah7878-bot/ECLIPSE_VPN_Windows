@@ -227,4 +227,51 @@ void main() {
       expect(find.text('Баланс: 1 250 ₽'), findsOneWidget);
     }
   });
+
+  testWidgets('Главная: кнопки профиля, настроек и маршрутизации работают', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(520, 860);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    AppTheme.apply(true);
+
+    var accountTaps = 0;
+    var settingsTaps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.currentTheme,
+        home: Scaffold(
+          body: HomeScreen(
+            onOpenAccount: () => accountTaps++,
+            onOpenSettings: () => settingsTaps++,
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    await tester.tap(find.byTooltip('Профиль'));
+    await tester.pump();
+    expect(accountTaps, 1);
+
+    await tester.tap(find.byTooltip('Настройки'));
+    await tester.pump();
+    expect(settingsTaps, 1);
+
+    await tester.tap(find.text('Маршрутизация'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Режимы маршрутизации'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_ios));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('VPN отключён'), findsWidgets);
+  });
 }
