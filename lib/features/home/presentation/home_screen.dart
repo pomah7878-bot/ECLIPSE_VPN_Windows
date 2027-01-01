@@ -293,7 +293,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                     ? 'Автоподбор · активное подключение'
                                     : 'Выбранный сервер')
                                 : (selectedServer == null
-                                    ? 'Быстрое подключение к лучшему серверу'
+                                    ? 'Первый рабочий сервер подписки'
                                     : 'Сервер выбран вручную'),
                             quality: _signalQuality,
                             onTap: _openServerPicker,
@@ -1203,7 +1203,7 @@ class _ServerPickerDialogState extends State<_ServerPickerDialog> {
                 children: [
                   _ServerOption(
                     title: 'Автоподбор сервера',
-                    subtitle: 'Первый доступный сервер подписки',
+                    subtitle: 'Первый рабочий сервер подписки',
                     icon: Icons.auto_awesome_rounded,
                     selected: widget.selectedName == null,
                     current: widget.connectedName != null &&

@@ -36,4 +36,44 @@ void main() {
     expect(VpnService.pickServer(servers, 'Неизвестный сервер').link,
         'vless://first');
   });
+
+  test('для подключения остальные серверы идут запасными в исходном порядке',
+      () {
+    final servers = [
+      SubscriptionServer(name: 'Финляндия · Reality', link: 'vless://first'),
+      SubscriptionServer(name: 'Германия · Reality', link: 'vless://second'),
+      SubscriptionServer(name: 'Румыния · Reality', link: 'vless://third'),
+    ];
+
+    expect(
+      VpnService.rankServers(servers, 'Германия · Reality')
+          .map((s) => s.link)
+          .toList(),
+      ['vless://second', 'vless://first', 'vless://third'],
+    );
+    expect(
+      VpnService.rankServers(servers, null).map((s) => s.link).toList(),
+      ['vless://first', 'vless://second', 'vless://third'],
+    );
+    expect(
+      VpnService.rankServers(servers, 'Неизвестный сервер')
+          .map((s) => s.link)
+          .toList(),
+      ['vless://first', 'vless://second', 'vless://third'],
+    );
+    expect(VpnService.rankServers(const [], null), isEmpty);
+  });
+
+  test('дубликаты одной ссылки не перебираются дважды', () {
+    final servers = [
+      SubscriptionServer(name: 'Финляндия · Reality', link: 'vless://same'),
+      SubscriptionServer(name: 'Финляндия · Резерв', link: 'vless://same'),
+      SubscriptionServer(name: 'Германия · Reality', link: 'vless://other'),
+    ];
+
+    final ranked = VpnService.rankServers(servers, null);
+    expect(
+        ranked.map((s) => s.link).toList(), ['vless://same', 'vless://other']);
+    expect(ranked.first.name, 'Финляндия · Reality');
+  });
 }

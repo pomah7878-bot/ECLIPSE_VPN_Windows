@@ -73,6 +73,13 @@ class VpnService {
   int _lastSentBytes = 0;
   DateTime? _lastStatsAt;
   final List<String> _logLines = [];
+  Completer<bool>? _readyCompleter;
+
+  /// Сколько ждём, пока ядро реально поднимется и загрузит geo-правила.
+  static const Duration _startTimeout = Duration(seconds: 20);
+
+  /// Сколько серверов подписки пробуем за одно подключение.
+  static const int _maxConnectAttempts = 6;
 
   final _statusController = StreamController<VpnStatus>.broadcast();
   Stream<VpnStatus> get statusStream => _statusController.stream;
@@ -95,22 +102,38 @@ class VpnService {
             : DateTime.now().difference(_connectedAt!),
       );
 
-  /// Предпочитает выбранный вручную сервер, но сохраняет прежнее поведение
-  /// (первый сервер подписки), если выбор не задан или не найден.
+  /// Порядок перебора серверов. Выбранный вручную сервер идёт первым, остальные
+  /// остаются запасными — если он недоступен, подключение не должно пропадать.
+  /// Дубликаты ссылок (одна и та же нода под разными именами) отбрасываются.
+  static List<SubscriptionServer> rankServers(
+    List<SubscriptionServer> servers,
+    String? selectedName,
+  ) {
+    if (servers.isEmpty) return const [];
+    final ordered = <SubscriptionServer>[];
+    final seen = <String>{};
+    void add(SubscriptionServer server) {
+      if (seen.add(server.link)) ordered.add(server);
+    }
+
+    if (selectedName != null && selectedName.isNotEmpty) {
+      for (final server in servers) {
+        if (server.name == selectedName) {
+          add(server);
+          break;
+        }
+      }
+    }
+    servers.forEach(add);
+    return ordered;
+  }
+
+  /// Предпочитает выбранный вручную сервер, иначе — первый сервер подписки.
   static SubscriptionServer pickServer(
     List<SubscriptionServer> servers,
     String? selectedName,
   ) {
-    if (selectedName != null && selectedName.isNotEmpty) {
-      for (final server in servers) {
-        if (server.name == selectedName) return server;
-      }
-    }
-    return servers.first;
-  }
-
-  SubscriptionServer _preferSelected(List<SubscriptionServer> servers) {
-    return pickServer(servers, SettingsService().selectedServerName);
+    return rankServers(servers, selectedName).first;
   }
 
   /// Имена реальных серверов текущего источника: импорт, подписка ключа
@@ -189,45 +212,41 @@ class VpnService {
       _setState(VpnState.connecting, 'Проверка ключей...');
       final importedUrl = ImportService().url;
       final importedBody = ImportService().body;
-      String link = '';
+      var candidates = <SubscriptionServer>[];
       if (importedBody != null && importedBody.isNotEmpty) {
         _setState(VpnState.connecting, 'Получение сервера...');
-        _server = 'Подписка с телефона';
         final servers = SubscriptionService.parseBody(importedBody);
         if (servers.isEmpty) {
           _setState(VpnState.error, 'В подписке с телефона нет серверов');
           return false;
         }
-        final picked = _preferSelected(servers);
-        link = picked.link;
-        if (picked.name.isNotEmpty) _server = picked.name;
-        _log(
-            'Импорт с телефона: серверов ${servers.length}, выбран «$_server»');
+        candidates = servers;
+        _log('Импорт с телефона: серверов ${servers.length}');
       } else if (importedUrl != null && importedUrl.isNotEmpty) {
         _setState(VpnState.connecting, 'Получение сервера...');
-        _server = 'Импортированная подписка';
         if (importedUrl.startsWith('http://') ||
             importedUrl.startsWith('https://')) {
           try {
             final servers = await SubscriptionService().fetch(importedUrl);
-            if (servers.isNotEmpty) {
-              final picked = _preferSelected(servers);
-              link = picked.link;
-              if (picked.name.isNotEmpty) _server = picked.name;
-              _log('Импорт: серверов ${servers.length}, выбран «$_server»');
-            }
+            if (servers.isNotEmpty) candidates = servers;
+            _log('Импорт: серверов ${servers.length}');
           } catch (e) {
             _log('Импортированная подписка не загрузилась: $e');
             _setState(VpnState.error, 'Импортированная подписка недоступна');
             return false;
           }
-          if (link.isEmpty) {
+          if (candidates.isEmpty) {
             _setState(
                 VpnState.error, 'В импортированной подписке нет серверов');
             return false;
           }
         } else {
-          link = importedUrl;
+          candidates = [
+            SubscriptionServer(
+              name: 'Импортированный сервер',
+              link: importedUrl,
+            ),
+          ];
           _log('Импорт: одиночный конфиг');
         }
       } else {
@@ -242,7 +261,7 @@ class VpnService {
           orElse: () => session.keys.first,
         );
 
-        // 2. Сервер: подписка по sub_url (как в Android), fallback — inbounds API
+        // 2. Серверы: подписка по sub_url (как в Android), fallback — inbounds API
         _setState(VpnState.connecting, 'Получение сервера...');
         _server = key.serverName ?? '';
 
@@ -250,18 +269,14 @@ class VpnService {
         if (subUrl != null && subUrl.isNotEmpty) {
           try {
             final servers = await SubscriptionService().fetch(subUrl);
-            if (servers.isNotEmpty) {
-              final picked = _preferSelected(servers);
-              link = picked.link;
-              if (picked.name.isNotEmpty) _server = picked.name;
-              _log('Подписка: серверов ${servers.length}, выбран «$_server»');
-            }
+            if (servers.isNotEmpty) candidates = servers;
+            _log('Подписка: серверов ${servers.length}');
           } catch (e) {
             _log('Подписка не загрузилась ($e), пробую inbounds API');
           }
         }
 
-        if (link.isEmpty) {
+        if (candidates.isEmpty) {
           final inbounds = await KeysApi().getKeyInbounds(key.keyId);
           if (inbounds.isNotEmpty) {
             final selected = SettingsService().selectedServerName;
@@ -271,41 +286,25 @@ class VpnService {
                     orElse: () => inbounds.first,
                   )
                 : inbounds.first;
-            link = inbound.link ?? inbound.config ?? '';
-            _server = inbound.remark ?? _server;
+            final link = inbound.link ?? inbound.config ?? '';
+            if (link.isNotEmpty) {
+              candidates = [
+                SubscriptionServer(
+                  name: inbound.remark ?? key.serverName ?? '',
+                  link: link,
+                ),
+              ];
+            }
           }
         }
       }
 
-      if (link.isEmpty) {
+      if (candidates.isEmpty) {
         _setState(VpnState.error, 'Нет доступных серверов');
         return false;
       }
-      if (_server.isEmpty) _server = 'Автоподбор сервера';
 
-      // 3. Конфиг sing-box
-      _setState(VpnState.connecting, 'Создание конфига...');
-      final mode = SettingsService().routingMode;
-      final split = SplitTunnelService();
-      final splitExclude = split.mode == SplitTunnelMode.exclude
-          ? split.processes
-          : const <String>[];
-      final config = ConfigGenerator.generate(
-        link: link,
-        mode: mode,
-        splitExclude: splitExclude,
-        blockDomains: AdBlockService().activeDomains(),
-      );
-      if (config == null) {
-        _log('ERROR: неподдерживаемый формат ссылки: ${_maskLink(link)}');
-        _setState(VpnState.error, 'Сервер вернул неподдерживаемый конфиг');
-        return false;
-      }
-
-      final configPath = await _writeConfig(config);
-      _log('Config: $configPath (режим: ${mode.title})');
-
-      // 4. sing-box.exe + wintun.dll
+      // 3. sing-box.exe + wintun.dll
       final exePath = findSingBoxExe();
       if (exePath == null) {
         _setState(VpnState.error,
@@ -322,27 +321,100 @@ class VpnService {
         return false;
       }
 
-      // 5. Валидация конфига до запуска
-      final check = await Process.run(exePath, ['check', '-c', configPath],
-          workingDirectory: p.dirname(exePath));
-      if (check.exitCode != 0) {
-        final err = '${check.stdout}${check.stderr}'.trim();
-        _log('sing-box check FAILED: $err');
-        _setState(VpnState.error, 'Конфиг не прошёл проверку:\n$err');
-        return false;
+      // 4. Перебираем серверы: сначала выбранный/первый, затем запасные.
+      // Мёртвая нода не должна оставлять TUN поднятым без трафика.
+      final ordered = rankServers(
+        candidates,
+        SettingsService().selectedServerName,
+      );
+      final attempts = ordered.length < _maxConnectAttempts
+          ? ordered.length
+          : _maxConnectAttempts;
+      final mode = SettingsService().routingMode;
+      final split = SplitTunnelService();
+      final splitExclude = split.mode == SplitTunnelMode.exclude
+          ? split.processes
+          : const <String>[];
+      final blockDomains = AdBlockService().activeDomains();
+      var lastError = '';
+
+      for (var index = 0; index < attempts; index++) {
+        // Пользователь мог отключиться/закрыть приложение во время перебора.
+        if (_state != VpnState.connecting) return false;
+        final candidate = ordered[index];
+        final label = candidate.name.trim().isNotEmpty
+            ? candidate.name.trim()
+            : 'Сервер ${index + 1}';
+        _server = label;
+        _setState(
+          VpnState.connecting,
+          attempts > 1
+              ? 'Сервер ${index + 1}/$attempts: $label'
+              : 'Запуск VPN...',
+        );
+        _log('Попытка ${index + 1}/$attempts: «$label»');
+
+        final config = ConfigGenerator.generate(
+          link: candidate.link,
+          mode: mode,
+          splitExclude: splitExclude,
+          blockDomains: blockDomains,
+        );
+        if (config == null) {
+          _log('ERROR: неподдерживаемый формат ссылки: '
+              '${_maskLink(candidate.link)}');
+          lastError = 'неподдерживаемый конфиг сервера';
+          continue;
+        }
+
+        final configPath = await _writeConfig(config);
+        _log('Config: $configPath (режим: ${mode.title})');
+
+        // 5. Валидация конфига до запуска
+        final check = await Process.run(exePath, ['check', '-c', configPath],
+            workingDirectory: p.dirname(exePath));
+        if (check.exitCode != 0) {
+          final err = '${check.stdout}${check.stderr}'.trim();
+          _log('sing-box check FAILED: $err');
+          lastError = 'конфиг не прошёл проверку';
+          continue;
+        }
+        _log('sing-box check: OK');
+
+        // 6. Запуск и проверка, что через туннель реально идёт трафик.
+        final started = await _startProcess(exePath, configPath);
+        if (!started) {
+          lastError = 'ядро не запустилось';
+          await _stopProcess();
+          if (_state != VpnState.connecting) return false;
+          continue;
+        }
+
+        _setState(VpnState.connecting, 'Проверка соединения…');
+        final works = await _probeTunnel();
+        if (!works) {
+          _log('Сервер «$label» не пропускает трафик — пробую следующий');
+          lastError = 'сервер не пропускает трафик';
+          await _stopProcess();
+          if (_state != VpnState.connecting) return false;
+          continue;
+        }
+
+        _connectedAt = DateTime.now();
+        _setState(VpnState.connected, 'VPN подключён');
+        _startStats();
+        return true;
       }
-      _log('sing-box check: OK');
 
-      // 6. Запуск
-      _setState(VpnState.connecting, 'Запуск VPN...');
-      final started = await _startProcess(exePath, configPath);
-      if (!started) return false;
-
-      _connectedAt = DateTime.now();
-      _setState(VpnState.connected, 'VPN подключён');
-      _startStats();
-      return true;
+      await _stopProcess();
+      final detail = lastError.isEmpty ? '' : ' ($lastError)';
+      _setState(
+        VpnState.error,
+        'Не удалось подключиться ни к одному серверу$detail',
+      );
+      return false;
     } catch (e, st) {
+      await _stopProcess();
       _log('ERROR: $e\n$st');
       _setState(VpnState.error, 'Ошибка: $e');
       return false;
@@ -376,49 +448,90 @@ class VpnService {
     await _killOrphanedSingBox();
     await _waitTunReleased();
 
+    final ready = Completer<bool>();
+    _readyCompleter = ready;
     try {
-      _process = await Process.start(
+      final process = await Process.start(
         exePath,
         ['run', '-c', configPath, '--disable-color'],
         workingDirectory: p.dirname(exePath),
       );
+      _process = process;
 
-      _process!.stdout
+      process.stdout
           .transform(utf8.decoder)
           .transform(const LineSplitter())
           .listen(_logSingBox);
       // sing-box пишет весь журнал (включая INFO) в stderr —
       // уровень определяется по содержимому строки, а не по потоку.
-      _process!.stderr
+      process.stderr
           .transform(utf8.decoder)
           .transform(const LineSplitter())
           .listen(_logSingBox);
 
-      // Даём время на создание TUN-адаптера; если процесс умер — ошибка.
-      final exitCode = await _process!.exitCode.timeout(
-        const Duration(seconds: 4),
-        onTimeout: () => _stillRunningSentinel,
+      // Если ядро упало ещё на загрузке правил — сразу выходим и не считаем
+      // подключение успешным (раньше через 4 с показывали «подключено»).
+      unawaited(
+        process.exitCode.then((code) {
+          if (!ready.isCompleted) ready.complete(false);
+        }),
       );
 
-      if (exitCode != _stillRunningSentinel) {
-        _log('sing-box завершился сразу, код $exitCode');
-        _process = null;
-        _setState(VpnState.error,
-            'VPN не запустился (код $exitCode).\nСмотрите логи ниже.');
+      final started = await ready.future.timeout(
+        _startTimeout,
+        onTimeout: () => false,
+      );
+      if (!started) {
+        if (_process == process) {
+          _log('sing-box не сообщил о запуске за ${_startTimeout.inSeconds} с');
+        }
+        await _stopProcess();
         return false;
       }
 
       _log('sing-box запущен');
-      _watchProcess(_process!);
+      _readyCompleter = null;
+      _watchProcess(process);
       return true;
     } catch (e) {
+      _readyCompleter = null;
       _log('Не удалось запустить sing-box: $e');
-      _setState(VpnState.error, 'Не удалось запустить sing-box: $e');
+      await _stopProcess();
       return false;
     }
   }
 
-  static const int _stillRunningSentinel = -99999;
+  /// Проверяет, что через поднятый TUN действительно проходит HTTPS-запрос
+  /// (DNS + прокси + выход в интернет), а не просто открыт TCP-порт сервера.
+  Future<bool> _probeTunnel() async {
+    const urls = [
+      'https://www.gstatic.com/generate_204',
+      'https://api.ipify.org',
+    ];
+    for (final url in urls) {
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 6)
+        ..idleTimeout = const Duration(seconds: 4);
+      try {
+        final request = await client
+            .getUrl(Uri.parse(url))
+            .timeout(const Duration(seconds: 7));
+        final response =
+            await request.close().timeout(const Duration(seconds: 7));
+        await response.drain<void>().timeout(const Duration(seconds: 7));
+        if (response.statusCode >= 200 && response.statusCode < 400) {
+          _log('Проверка соединения: OK (${response.statusCode})');
+          return true;
+        }
+        _log('Проверка $url: HTTP ${response.statusCode}');
+      } catch (e) {
+        _log('Проверка $url не прошла: $e');
+      } finally {
+        client.close(force: true);
+      }
+    }
+    return false;
+  }
 
   /// Ядро может умереть и позже старта: без мониторинга UI навсегда остался бы
   /// «подключённым» с нулевой статистикой, а Kill Switch продолжал бы блокировать сеть.
@@ -436,6 +549,9 @@ class VpnService {
   Future<void> _stopProcess() async {
     final proc = _process;
     _process = null;
+    final ready = _readyCompleter;
+    _readyCompleter = null;
+    if (ready != null && !ready.isCompleted) ready.complete(false);
     if (proc != null) {
       _log('Остановка sing-box (pid ${proc.pid})...');
       try {
@@ -635,6 +751,10 @@ class VpnService {
 
   /// Помечает строку журнала sing-box по её уровню, а не по потоку вывода.
   void _logSingBox(String line) {
+    if (line.contains('sing-box started')) {
+      final ready = _readyCompleter;
+      if (ready != null && !ready.isCompleted) ready.complete(true);
+    }
     if (line.contains('ERROR') || line.contains('FATAL')) {
       _log('[sing-box ERR] $line');
     } else if (line.contains('WARN')) {
