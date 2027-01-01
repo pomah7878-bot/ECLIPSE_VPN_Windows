@@ -126,9 +126,12 @@ class _MainScreenState extends State<MainScreen> {
 }
 
 /// Страница вкладки остаётся смонтированной (сохраняет состояние и прокрутку),
-/// но плавно проявляется/растворяется и слегка сдвигается по направлению
-/// перехода. Неактивные вкладки не получают ввод и не тикают анимациями.
-class _AnimatedTabPage extends StatelessWidget {
+/// но в каждый момент времени на экране только одна вкладка. Неактивные
+/// страницы уходят в [Offstage] и не рисуются, поэтому старые экраны не могут
+/// накладываться на новую вкладку. Новая страница плавно въезжает и проявляется
+/// поверх общего фона; её анимация живёт снаружи [TickerMode], чтобы
+/// переключение можно было прервать в любой момент.
+class _AnimatedTabPage extends StatefulWidget {
   final bool active;
   final int direction;
   final Widget child;
@@ -141,27 +144,72 @@ class _AnimatedTabPage extends StatelessWidget {
   });
 
   @override
+  State<_AnimatedTabPage> createState() => _AnimatedTabPageState();
+}
+
+class _AnimatedTabPageState extends State<_AnimatedTabPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: EclipseMotion.standard,
+    );
+    // Первая вкладка должна появиться сразу, без пустого кадра на старте.
+    if (widget.active) _controller.value = 1;
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedTabPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active == oldWidget.active) return;
+    if (widget.active) {
+      _controller.forward(from: 0);
+    } else {
+      // Уходящую вкладку не растворяем поверх следующей: она сразу уходит
+      // в Offstage, а контроллер сбрасывается для повторного входа.
+      _controller
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      ignoring: !active,
-      child: ExcludeSemantics(
-        excluding: !active,
-        child: TickerMode(
-          enabled: active,
-          child: AnimatedOpacity(
-            opacity: active ? 1 : 0,
-            duration: EclipseMotion.standard,
-            curve: active ? EclipseMotion.entrance : EclipseMotion.exit,
-            child: AnimatedSlide(
-              offset: active ? Offset.zero : Offset(0.045 * direction, 0),
-              duration: EclipseMotion.standard,
-              curve: EclipseMotion.standardCurve,
-              child: AnimatedScale(
-                scale: active ? 1 : 0.985,
-                duration: EclipseMotion.standard,
-                curve: EclipseMotion.standardCurve,
-                child: RepaintBoundary(child: child),
-              ),
+    final active = widget.active;
+    return Offstage(
+      offstage: !active,
+      child: IgnorePointer(
+        ignoring: !active,
+        child: ExcludeSemantics(
+          excluding: !active,
+          child: TickerMode(
+            enabled: active,
+            child: AnimatedBuilder(
+              animation: _controller,
+              child: RepaintBoundary(child: widget.child),
+              builder: (context, child) {
+                final t = EclipseMotion.entrance.transform(_controller.value);
+                return Opacity(
+                  opacity: t,
+                  child: Transform.translate(
+                    offset: Offset(
+                      18 * widget.direction * (1 - t),
+                      0,
+                    ),
+                    child: child,
+                  ),
+                );
+              },
             ),
           ),
         ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/eclipse_backdrop.dart';
+
 /// Единая motion-система ECLIPSE VPN для Windows.
 ///
 /// Все переходы и микроанимации используют одну шкалу длительностей и кривые,
@@ -31,9 +33,13 @@ abstract final class EclipseMotion {
   static const Curve gentle = Curves.easeOutCubic;
 }
 
-/// Плавный переход между экранами: входящий экран поднимается на несколько
-/// пикселей, чуть увеличивается и проявляется; предыдущий мягко отступает
-/// назад и притухает. Работает для push и pop, уважает «уменьшение движения».
+/// Плавный переход между экранами: входящая страница поднимается на несколько
+/// пикселей, а её контент мягко проявляется и чуть увеличивается.
+///
+/// Фон у каждого маршрута собственный и всегда непрозрачный. Поэтому
+/// затемнение или масштабирование контента не открывает предыдущий экран:
+/// старые и новые страницы не накладываются друг на друга. Работает для push
+/// и pop, уважает «уменьшение движения».
 class EclipsePageTransitionsBuilder extends PageTransitionsBuilder {
   const EclipsePageTransitionsBuilder();
 
@@ -45,37 +51,125 @@ class EclipsePageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
-      return child;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      return _EclipseRouteSurface(child: child);
     }
     final incoming = CurvedAnimation(
       parent: animation,
       curve: EclipseMotion.entrance,
       reverseCurve: EclipseMotion.exit,
     );
-    final outgoing = CurvedAnimation(
-      parent: secondaryAnimation,
-      curve: EclipseMotion.standardCurve,
-      reverseCurve: EclipseMotion.exit,
-    );
-    return FadeTransition(
-      opacity: incoming,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 0.028),
-          end: Offset.zero,
-        ).animate(incoming),
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.988, end: 1).animate(incoming),
-          child: FadeTransition(
-            opacity: Tween<double>(begin: 1, end: 0.78).animate(outgoing),
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 1, end: 0.982).animate(outgoing),
-              child: child,
-            ),
+    // Непрозрачный фон остаётся на месте, а контент проявляется поверх него.
+    return SlideTransition(
+      position: Tween<Offset>(
+        begin: const Offset(0, 0.032),
+        end: Offset.zero,
+      ).animate(incoming),
+      child: _EclipseRouteSurface(
+        child: FadeTransition(
+          opacity: incoming,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.992, end: 1).animate(incoming),
+            child: child,
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Полноэкранная подложка маршрута: собственный космический фон и контент
+/// поверх него. Слой непрозрачен с первого кадра перехода, поэтому новый
+/// экран закрывает предыдущий, а не смешивается с ним.
+class _EclipseRouteSurface extends StatelessWidget {
+  final Widget child;
+
+  const _EclipseRouteSurface({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const EclipseBackdrop(),
+        child,
+      ],
+    );
+  }
+}
+
+/// Меняет полноэкранное содержимое без одновременного показа старого
+/// и нового экранов. Новый ребёнок должен иметь уникальный [Key]: по его
+/// смене запускается плавное появление поверх фона. Предыдущий экран
+/// заменяется сразу и больше не рисуется, поэтому содержимое не смешивается.
+///
+/// Подходит для однонаправленных переключателей (онбординг → приложение,
+/// разблокировано → PIN-код), где сохранять состояние старого экрана не нужно.
+class EclipseScreenSwitcher extends StatefulWidget {
+  final Widget child;
+  final Duration duration;
+
+  const EclipseScreenSwitcher({
+    super.key,
+    required this.child,
+    this.duration = EclipseMotion.standard,
+  });
+
+  @override
+  State<EclipseScreenSwitcher> createState() => _EclipseScreenSwitcherState();
+}
+
+class _EclipseScreenSwitcherState extends State<EclipseScreenSwitcher>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: widget.duration,
+    )..value = 1;
+  }
+
+  @override
+  void didUpdateWidget(covariant EclipseScreenSwitcher oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.child.key == oldWidget.child.key) return;
+    if (WidgetsBinding
+        .instance.platformDispatcher.accessibilityFeatures.disableAnimations) {
+      _controller.value = 1;
+    } else {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      child: RepaintBoundary(child: widget.child),
+      builder: (context, child) {
+        final t = EclipseMotion.entrance.transform(_controller.value);
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, 12 * (1 - t)),
+            child: Transform.scale(
+              scale: 0.992 + 0.008 * t,
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../motion/app_motion.dart';
-import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 
 /// Космический фон приложения: глубокий графит, деликатная звёздная
@@ -16,7 +15,9 @@ class EclipseBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = AppTheme.isDark;
+    // Зависимость от Theme важна: каждая страница теперь рисует собственный
+    // фон, и при смене темы он должен перестроиться вместе с ней.
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return RepaintBoundary(
       child: Stack(
         fit: StackFit.expand,

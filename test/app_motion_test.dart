@@ -1,4 +1,5 @@
 import 'package:eclipse_vpn_windows/core/motion/app_motion.dart';
+import 'package:eclipse_vpn_windows/core/widgets/eclipse_backdrop.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -154,5 +155,119 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(find.text('Second screen'), findsOneWidget);
+  });
+
+  testWidgets('переход страницы не растворяет её фон вместе с контентом', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          pageTransitionsTheme: PageTransitionsTheme(
+            builders: {
+              for (final platform in TargetPlatform.values)
+                platform: const EclipsePageTransitionsBuilder(),
+            },
+          ),
+        ),
+        home: Builder(
+          builder: (context) => Center(
+            child: ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const Scaffold(
+                      body: Center(child: Text('Second screen')),
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Go'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Go'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // У каждой страницы собственный непрозрачный фон. Он не должен попадать
+    // под FadeTransition: иначе сквозь новый экран просвечивает предыдущий.
+    final backdrops = find.byType(EclipseBackdrop);
+    expect(backdrops, findsWidgets);
+    expect(
+      find.ancestor(of: backdrops, matching: find.byType(FadeTransition)),
+      findsNothing,
+    );
+    expect(find.text('Second screen'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('EclipseScreenSwitcher сразу убирает старый экран', (
+    tester,
+  ) async {
+    final showSecond = ValueNotifier<bool>(false);
+    addTearDown(showSecond.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ValueListenableBuilder<bool>(
+          valueListenable: showSecond,
+          builder: (_, second, __) => EclipseScreenSwitcher(
+            child: second
+                ? const KeyedSubtree(
+                    key: ValueKey('second'),
+                    child: Center(child: Text('Second screen')),
+                  )
+                : const KeyedSubtree(
+                    key: ValueKey('first'),
+                    child: Center(child: Text('First screen')),
+                  ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('First screen'), findsOneWidget);
+
+    showSecond.value = true;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('First screen'), findsNothing);
+    expect(find.text('Second screen'), findsOneWidget);
+    final opacity = tester.widget<Opacity>(
+      find.ancestor(
+          of: find.text('Second screen'), matching: find.byType(Opacity)),
+    );
+    expect(opacity.opacity, greaterThan(0));
+    expect(opacity.opacity, lessThan(1));
+
+    await tester.pumpAndSettle();
+    expect(find.text('Second screen'), findsOneWidget);
+  });
+
+  testWidgets('фон маршрута перестраивается при смене темы', (tester) async {
+    Widget app(ThemeData theme) => MaterialApp(
+          theme: theme,
+          home: const Scaffold(body: EclipseBackdrop()),
+        );
+
+    await tester.pumpWidget(app(ThemeData.dark()));
+    await tester.pumpWidget(app(ThemeData.light()));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final container = tester.widget<AnimatedContainer>(
+      find.descendant(
+        of: find.byType(EclipseBackdrop),
+        matching: find.byType(AnimatedContainer),
+      ),
+    );
+    final decoration = container.decoration! as BoxDecoration;
+    final gradient = decoration.gradient! as LinearGradient;
+    // Светлая подложка после переключения темы — не застывший тёмный градиент.
+    expect(gradient.colors.first, isNot(const Color(0xFF0D1320)));
   });
 }

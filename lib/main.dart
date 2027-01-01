@@ -24,7 +24,6 @@ import 'core/services/theme_service.dart';
 import 'core/services/tray_service.dart';
 import 'core/services/vpn_service.dart';
 import 'core/theme/app_theme.dart';
-import 'core/widgets/eclipse_backdrop.dart';
 import 'features/lock/presentation/lock_screen.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
 import 'features/shell/presentation/main_screen.dart';
@@ -265,25 +264,9 @@ class _EclipseVPNAppState extends State<EclipseVPNApp>
           theme: AppTheme.currentTheme,
           themeAnimationDuration: EclipseMotion.emphasized,
           themeAnimationCurve: EclipseMotion.standardCurve,
-          builder: (context, child) => Stack(
-            children: [
-              const Positioned.fill(child: EclipseBackdrop()),
-              if (child != null) child,
-            ],
-          ),
           home: ValueListenableBuilder<bool>(
             valueListenable: OnboardingService().done,
-            builder: (_, done, __) => AnimatedSwitcher(
-              duration: EclipseMotion.standard,
-              switchInCurve: EclipseMotion.entrance,
-              switchOutCurve: EclipseMotion.exit,
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: 0.985, end: 1).animate(animation),
-                  child: child,
-                ),
-              ),
+            builder: (_, done, __) => EclipseScreenSwitcher(
               child: done
                   ? const _AppGate(key: ValueKey('app-gate'))
                   : OnboardingScreen(
@@ -306,17 +289,7 @@ class _AppGate extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
       valueListenable: AppLockService().locked,
-      builder: (_, locked, __) => AnimatedSwitcher(
-        duration: EclipseMotion.standard,
-        switchInCurve: EclipseMotion.entrance,
-        switchOutCurve: EclipseMotion.exit,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.99, end: 1).animate(animation),
-            child: child,
-          ),
-        ),
+      builder: (_, locked, __) => EclipseScreenSwitcher(
         child: locked
             ? const LockScreen(key: ValueKey('lock'))
             : const MainScreen(key: ValueKey('main')),
