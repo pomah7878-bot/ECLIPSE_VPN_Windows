@@ -2,7 +2,7 @@
 ; Требуется Inno Setup 6.2+
 
 #define MyAppName "ECLIPSE VPN"
-#define MyAppVersion "0.9.32"
+#define MyAppVersion "0.9.33"
 #define MyAppPublisher "ECLIPSE"
 #define MyAppURL "https://github.com/pomah7878-bot/ECLIPSE_VPN"
 #define MyAppExeName "eclipse_vpn_windows.exe"
@@ -37,6 +37,8 @@ PrivilegesRequiredOverridesAllowed=dialog
 ; Дизайн
 WizardStyle=modern
 WizardSizePercent=100
+SetupIconFile=windows\runner\resources\app_icon.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
