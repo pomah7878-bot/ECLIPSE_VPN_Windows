@@ -27,6 +27,7 @@ class VpnStatus {
   final double uploadMbps;
   final int? pingMs;
   final Duration uptime;
+  final bool reconnecting;
 
   const VpnStatus({
     required this.state,
@@ -36,6 +37,7 @@ class VpnStatus {
     this.uploadMbps = 0,
     this.pingMs,
     this.uptime = Duration.zero,
+    this.reconnecting = false,
   });
 
   bool get isConnected => state == VpnState.connected;
@@ -66,6 +68,12 @@ class VpnService {
   DateTime? _connectedAt;
   Timer? _statsTimer;
   Timer? _pingTimer;
+  Timer? _healthTimer;
+  bool _healthChecking = false;
+  int _healthFailures = 0;
+  int _sessionId = 0;
+  bool _autoReconnecting = false;
+  bool _reconnecting = false;
   int? _pingMs;
   double _downMbps = 0;
   double _upMbps = 0;
@@ -80,6 +88,16 @@ class VpnService {
 
   /// Сколько серверов подписки пробуем за одно подключение.
   static const int _maxConnectAttempts = 6;
+
+  /// Как часто проверяем, что через уже поднятый туннель реально идёт трафик.
+  static const Duration _healthInterval = Duration(seconds: 20);
+
+  /// Сколько подряд неудачных проверок считаем обрывом (одна может совпасть
+  /// со сменой сети или кратким сбоем на стороне сервера).
+  static const int _healthFailureLimit = 2;
+
+  /// Сколько раз пробуем восстановить подключение, прежде чем показать ошибку.
+  static const int _maxAutoReconnectAttempts = 3;
 
   final _statusController = StreamController<VpnStatus>.broadcast();
   Stream<VpnStatus> get statusStream => _statusController.stream;
@@ -100,6 +118,7 @@ class VpnService {
         uptime: _connectedAt == null
             ? Duration.zero
             : DateTime.now().difference(_connectedAt!),
+        reconnecting: _reconnecting,
       );
 
   /// Порядок перебора серверов. Выбранный вручную сервер идёт первым, остальные
@@ -193,10 +212,22 @@ class VpnService {
 
   // ==================== ПОДКЛЮЧЕНИЕ ====================
 
-  Future<bool> connect() async {
-    if (isBusy || isConnected) return false;
+  /// [reconnect] — внутренний вызов из автопереподключения: он имеет право
+  /// прервать «подключённое» состояние, в котором туннель уже не отвечает.
+  Future<bool> connect({bool reconnect = false}) async {
+    if (_autoReconnecting && !reconnect) return false;
+    if (reconnect) {
+      if (_state == VpnState.disconnecting) return false;
+    } else if (isBusy || isConnected) {
+      return false;
+    }
+    if (!reconnect) _reconnecting = false;
 
-    _setState(VpnState.connecting, 'Проверка прав...');
+    _setState(
+      VpnState.connecting,
+      reconnect ? 'Переподключение...' : 'Проверка прав...',
+      reconnecting: reconnect,
+    );
     _logLines.clear();
 
     try {
@@ -392,7 +423,10 @@ class VpnService {
 
         _setState(VpnState.connecting, 'Проверка соединения…');
         final works = await _probeTunnel();
-        if (!works) {
+        // Ядро могло умереть уже во время проверки: тогда TUN исчез, а прямой
+        // запрос прошёл бы мимо VPN. Такой «успех» не должен становиться
+        // статусом «подключено».
+        if (!works || _process == null) {
           _log('Сервер «$label» не пропускает трафик — пробую следующий');
           lastError = 'сервер не пропускает трафик';
           await _stopProcess();
@@ -429,6 +463,51 @@ class VpnService {
     _connectedAt = null;
     _server = '';
     _setState(VpnState.disconnected, 'Отключено');
+  }
+
+  /// Восстанавливает соединение, если ядро умерло или туннель перестал
+  /// пропускать трафик. Ручное отключение прерывает цикл на любом шаге.
+  Future<void> _autoReconnect(String reason) async {
+    if (_autoReconnecting) return;
+    _autoReconnecting = true;
+    _log('Автопереподключение: $reason');
+    try {
+      await _stopProcess();
+      _stopStats();
+      for (var attempt = 1; attempt <= _maxAutoReconnectAttempts; attempt++) {
+        if (_state == VpnState.disconnecting ||
+            _state == VpnState.disconnected) {
+          return;
+        }
+        if (attempt > 1) {
+          // Даём сети/серверу прийти в себя, но не держим пользователя
+          // в неведении: статус «Переподключение» виден в UI.
+          _log('Автопереподключение: пауза перед попыткой $attempt');
+          await Future.delayed(Duration(seconds: attempt == 2 ? 2 : 5));
+          if (_state == VpnState.disconnecting ||
+              _state == VpnState.disconnected) {
+            return;
+          }
+        }
+        _log(
+            'Автопереподключение: попытка $attempt/$_maxAutoReconnectAttempts');
+        final ok = await connect(reconnect: true);
+        if (ok) {
+          _log('Автопереподключение: успешно');
+          return;
+        }
+        if (_state == VpnState.disconnecting ||
+            _state == VpnState.disconnected) {
+          return;
+        }
+      }
+      _setState(
+        VpnState.error,
+        'Не удалось восстановить подключение. Нажмите «Подключить».',
+      );
+    } finally {
+      _autoReconnecting = false;
+    }
   }
 
   /// Переподключение с новым режимом маршрутизации.
@@ -503,29 +582,29 @@ class VpnService {
 
   /// Проверяет, что через поднятый TUN действительно проходит HTTPS-запрос
   /// (DNS + прокси + выход в интернет), а не просто открыт TCP-порт сервера.
-  Future<bool> _probeTunnel() async {
+  Future<bool> _probeTunnel({
+    bool quiet = false,
+    Duration timeout = const Duration(seconds: 7),
+  }) async {
     const urls = [
       'https://www.gstatic.com/generate_204',
       'https://api.ipify.org',
     ];
     for (final url in urls) {
       final client = HttpClient()
-        ..connectionTimeout = const Duration(seconds: 6)
+        ..connectionTimeout = timeout
         ..idleTimeout = const Duration(seconds: 4);
       try {
-        final request = await client
-            .getUrl(Uri.parse(url))
-            .timeout(const Duration(seconds: 7));
-        final response =
-            await request.close().timeout(const Duration(seconds: 7));
-        await response.drain<void>().timeout(const Duration(seconds: 7));
+        final request = await client.getUrl(Uri.parse(url)).timeout(timeout);
+        final response = await request.close().timeout(timeout);
+        await response.drain<void>().timeout(timeout);
         if (response.statusCode >= 200 && response.statusCode < 400) {
-          _log('Проверка соединения: OK (${response.statusCode})');
+          if (!quiet) _log('Проверка соединения: OK (${response.statusCode})');
           return true;
         }
-        _log('Проверка $url: HTTP ${response.statusCode}');
+        if (!quiet) _log('Проверка $url: HTTP ${response.statusCode}');
       } catch (e) {
-        _log('Проверка $url не прошла: $e');
+        if (!quiet) _log('Проверка $url не прошла: $e');
       } finally {
         client.close(force: true);
       }
@@ -541,8 +620,13 @@ class VpnService {
       _process = null;
       _stopStats();
       _log('sing-box неожиданно завершился, код $code');
-      _setState(VpnState.error,
-          'VPN-ядро остановилось (код $code). Переподключитесь.');
+      if (_state == VpnState.connected) {
+        // Не оставляем пользователя с «подключено» без ядра и без трафика.
+        unawaited(_autoReconnect('ядро остановилось (код $code)'));
+      } else {
+        _setState(VpnState.error,
+            'VPN-ядро остановилось (код $code). Переподключитесь.');
+      }
     });
   }
 
@@ -616,18 +700,57 @@ class VpnService {
     _statsTimer =
         Timer.periodic(const Duration(seconds: 2), (_) => _pollStats());
     _pingTimer = Timer.periodic(const Duration(seconds: 5), (_) => _pollPing());
+    _healthTimer?.cancel();
+    _healthTimer = Timer.periodic(_healthInterval, (_) => _checkHealth());
+    _healthFailures = 0;
+    _healthChecking = false;
     _pollStats();
     _pollPing();
   }
 
   void _stopStats() {
+    _sessionId++;
     _statsTimer?.cancel();
     _statsTimer = null;
     _pingTimer?.cancel();
     _pingTimer = null;
+    _healthTimer?.cancel();
+    _healthTimer = null;
+    _healthFailures = 0;
+    _healthChecking = false;
     _downMbps = 0;
     _upMbps = 0;
     _pingMs = null;
+  }
+
+  /// Живость уже поднятого туннеля: счётчик байт может не меняться, если
+  /// пользователь ничего не качает, поэтому проверяем реальный HTTPS-запрос.
+  Future<void> _checkHealth() async {
+    if (_healthChecking || _autoReconnecting || !isConnected) return;
+    _healthChecking = true;
+    final session = _sessionId;
+    try {
+      final ok = await _probeTunnel(
+        quiet: true,
+        timeout: const Duration(seconds: 4),
+      );
+      if (!isConnected || _autoReconnecting || session != _sessionId) return;
+      if (ok) {
+        _healthFailures = 0;
+        return;
+      }
+      _healthFailures++;
+      _log(
+          'Проверка туннеля не прошла ($_healthFailures/$_healthFailureLimit)');
+      if (_healthFailures >= _healthFailureLimit) {
+        _healthFailures = 0;
+        _log('Туннель не отвечает — переподключаюсь');
+        _stopStats();
+        unawaited(_autoReconnect('туннель не пропускает трафик'));
+      }
+    } finally {
+      _healthChecking = false;
+    }
   }
 
   /// Реальные счётчики трафика TUN-адаптера через Get-NetAdapterStatistics.
@@ -727,9 +850,15 @@ class VpnService {
     }
   }
 
-  void _setState(VpnState state, String message) {
+  void _setState(VpnState state, String message, {bool reconnecting = false}) {
     _state = state;
     _message = message;
+    if (reconnecting) _reconnecting = true;
+    if (state == VpnState.connected ||
+        state == VpnState.disconnected ||
+        state == VpnState.error) {
+      _reconnecting = false;
+    }
     if (state != VpnState.connected) _log('STATE: $state — $message');
     _emit();
   }

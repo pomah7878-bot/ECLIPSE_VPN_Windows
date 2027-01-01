@@ -95,14 +95,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   void _onStatus(VpnStatus status) {
     if (!mounted) return;
-    final previous = _status;
     setState(() {
       _status = status;
-      if (status.state == VpnState.disconnecting && previous.isConnected) {
+      if (status.state == VpnState.connecting && status.reconnecting) {
         _reconnecting = true;
       }
       if (status.state == VpnState.connected ||
-          status.state == VpnState.disconnected) {
+          status.state == VpnState.disconnected ||
+          status.state == VpnState.error) {
         _reconnecting = false;
       }
       if (status.isConnected) {
